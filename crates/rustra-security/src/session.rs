@@ -2,7 +2,7 @@
 use crate::{Error, authorization::Identity, now};
 use axum::http::{HeaderMap, header};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use rand::{RngCore, rngs::OsRng};
+use rand::{TryRng, rngs::SysRng};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use subtle::ConstantTimeEq;
@@ -12,7 +12,7 @@ pub(crate) const FLOW: &str = "__Host-rustra-flow";
 
 pub(crate) fn random() -> Result<String, Error> {
     let mut bytes = [0; 32];
-    OsRng
+    SysRng
         .try_fill_bytes(&mut bytes)
         .map_err(|_| Error::Unavailable)?;
     Ok(URL_SAFE_NO_PAD.encode(bytes))
@@ -107,6 +107,14 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn session_tokens_encode_32_bytes_without_padding() {
+        let token = random().unwrap();
+        assert_eq!(token.len(), 43);
+        assert_eq!(URL_SAFE_NO_PAD.decode(token).unwrap().len(), 32);
+    }
+
     #[test]
     fn rotation_and_deletion_invalidate_old_cookies() {
         let mut store = Store::default();
