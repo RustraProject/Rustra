@@ -6,6 +6,11 @@ on:
     tags: ['**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      macos_arm64:
+        description: Run the macOS checks on Apple silicon
+        type: boolean
+        default: false
 concurrency:
   group: verify-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -114,7 +119,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - ${{ inputs.macos_arm64 && 'macos-latest' || 'macos-26-intel' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
