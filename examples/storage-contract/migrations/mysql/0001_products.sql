@@ -1,0 +1,4 @@
+CREATE TABLE products (
+    id BIGINT PRIMARY KEY,
+    label VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB;

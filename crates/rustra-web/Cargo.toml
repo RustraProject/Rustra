@@ -1,0 +1,24 @@
+[package]
+name = "rustra-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+
+[dependencies]
+tower.workspace = true
+matchit = "=0.8.4"
+percent-encoding = "2"
+thiserror.workspace = true
+axum.workspace = true
+tokio.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+rustra-core = { path = "../rustra-core" }
+rustra-context = { path = "../rustra-context" }
+rustra-config = { path = "../rustra-config" }
+
+[lints]
+workspace = true

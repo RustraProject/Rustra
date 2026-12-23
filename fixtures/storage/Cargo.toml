@@ -1,0 +1,20 @@
+[workspace]
+
+[package]
+name = "consumer-storage"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[features]
+cache = ["framework/cache"]
+redis = ["framework/redis"]
+mysql = ["framework/mysql"]
+sqlite = ["framework/sqlite"]
+mongodb = ["framework/mongodb"]
+search = ["framework/search"]
+
+[dependencies]
+framework = { package = "rustra", path = "../../crates/rustra", default-features = false }

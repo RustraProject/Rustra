@@ -1,0 +1,56 @@
+[package]
+name = "rustra"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+realtime = ["security", "observability", "dep:rustra-realtime"]
+sse = ["realtime", "rustra-realtime/sse"]
+grpc = ["realtime", "rustra-realtime/grpc"]
+graphql = ["realtime", "rustra-realtime/graphql"]
+websocket = ["realtime", "rustra-realtime/websocket"]
+events = ["dep:rustra-events"]
+outbox = ["events", "postgres", "dep:rustra-outbox"]
+nats = ["events", "dep:rustra-brokers", "rustra-brokers/nats"]
+rabbitmq = ["events", "dep:rustra-brokers", "rustra-brokers/rabbitmq"]
+kafka = ["events", "dep:rustra-brokers", "rustra-brokers/kafka"]
+cache = ["dep:rustra-cache"]
+redis = ["cache", "rustra-cache/redis"]
+mysql = ["dep:rustra-storage", "rustra-storage/mysql"]
+sqlite = ["dep:rustra-storage", "rustra-storage/sqlite"]
+mongodb = ["dep:rustra-storage", "rustra-storage/mongodb"]
+search = ["dep:rustra-storage", "rustra-storage/search"]
+observability = ["web", "dep:rustra-observability"]
+security = ["web", "dep:rustra-security", "rustra-observability?/security"]
+openapi = ["web","dep:rustra-openapi"]
+postgres = ["dep:rustra-sqlx", "rustra-cache?/postgres", "rustra-observability?/postgres"]
+orm = ["postgres", "dep:rustra-macros"]
+default = ["web"]
+web = ["dep:rustra-web"]
+di = ["dep:rustra-di"]
+macros = ["web", "dep:rustra-macros"]
+validation = ["web", "dep:rustra-error", "dep:rustra-validation"]
+
+[dependencies]
+rustra-realtime = { path = "../rustra-realtime", optional = true }
+rustra-events = {path = "../rustra-events", optional = true}
+rustra-outbox = {path = "../rustra-outbox", optional = true}
+rustra-brokers = {path = "../rustra-brokers", optional = true}
+rustra-cache = { path = "../rustra-cache", optional = true }
+rustra-storage = { path = "../rustra-storage", optional = true }
+rustra-observability = { path = "../rustra-observability", optional = true }
+rustra-security = { path = "../rustra-security", optional = true }
+rustra-openapi = {path = "../rustra-openapi", optional = true}
+rustra-sqlx = { path = "../rustra-sqlx", optional = true }
+rustra-error = { path = "../rustra-error", optional = true }
+rustra-validation = { path = "../rustra-validation", optional = true }
+rustra-macros = { path = "../rustra-macros", optional = true }
+rustra-di = { path = "../rustra-di", optional = true }
+rustra-web = { path = "../rustra-web", optional = true }
+rustra-core = { path = "../rustra-core" }
+
+[lints]
+workspace = true

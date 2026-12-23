@@ -1,0 +1,12 @@
+[workspace]
+
+[package]
+name = "consumer-default"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+framework = { package = "rustra", path = "../../crates/rustra" }

@@ -1,0 +1,22 @@
+use rustra::{config::{Config,Profile}, web::Host};
+use @CRATE@::{application,AppState};
+
+#[tokio::main]
+async fn main() -> Result<(),Box<dyn std::error::Error>> {
+    let settings = Config::from_dir(".", Profile::Dev)?.env(std::env::vars()).resolve()?;
+    let ephemeral = std::env::args().any(|arg| arg == "--ephemeral");
+    let address = if ephemeral {
+        "127.0.0.1:0".parse()?
+    } else {
+        settings.server().address()
+    };
+    @STATE@
+    let listener = tokio::net::TcpListener::bind(address).await?;
+    println!("Listening on {}",listener.local_addr()?);
+    Host::new(application(state), settings).run_on(listener, async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            eprintln!("Shutdown signal failed {error}");
+        }
+    }).await?;
+    Ok(())
+}

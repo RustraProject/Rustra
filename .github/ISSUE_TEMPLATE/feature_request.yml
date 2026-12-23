@@ -1,0 +1,19 @@
+name: Feature request
+description: Describe an application need or a missing integration
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to build?
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Desired behavior and an example of a successful result
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoffs
+    attributes:
+      label: Existing workarounds and compatibility concerns

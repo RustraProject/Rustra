@@ -1,0 +1,29 @@
+# Loopback fixture. Publish the receiver on the host's loopback interface only.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 100ms
+    send_batch_size: 64
+
+exporters:
+  debug:
+    verbosity: basic
+  file:
+    path: /tmp/rustra-traces.json
+    format: json
+    flush_interval: 100ms
+    rotation:
+      max_megabytes: 8
+      max_backups: 1
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug, file]

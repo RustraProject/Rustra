@@ -1,0 +1,38 @@
+[package]
+name = "rustra-observability"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+postgres = ["dep:rustra-sqlx"]
+security = ["dep:rustra-security"]
+
+[dependencies]
+rustra-core = { path = "../rustra-core" }
+rustra-config = { path = "../rustra-config" }
+rustra-context = { path = "../rustra-context" }
+rustra-error = { path = "../rustra-error" }
+rustra-sqlx = { path = "../rustra-sqlx", optional = true }
+rustra-security = { path = "../rustra-security", optional = true }
+axum = { workspace = true, features = ["matched-path", "json"] }
+tokio.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "json"] }
+opentelemetry = { version = "0.31", default-features = false, features = ["trace"] }
+opentelemetry-http = { version = "0.31", default-features = false }
+opentelemetry_sdk = { version = "0.31", default-features = false, features = ["trace"] }
+opentelemetry-otlp = { version = "0.31", default-features = false, features = ["trace", "http-proto", "reqwest-client"] }
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
+prometheus = { version = "0.14", default-features = false }
+
+[dev-dependencies]
+rustra-events = {path = "../rustra-events"}
+tower.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,48 @@
+{
+  "info": {
+    "name": "Rustra users",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "list_users",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "create_user",
+      "request": {
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\"email\":\"sample@example.test\",\"name\":\"Sam\"}"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "get_user",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users/{{id}}"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "id",
+      "value": "1"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    }
+  ]
+}

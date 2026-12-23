@@ -1,0 +1,16 @@
+pub struct Client {
+    base: String,
+    http: reqwest::blocking::Client,
+}
+
+impl Client {
+    pub fn new(base: &str) -> reqwest::Result<Self> {
+        let http = reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_secs(10))
+            .build()?;
+        Ok(Self { base: base.trim_end_matches('/').to_owned(), http })
+    }
+    fn url(&self, path: &str, query: &str) -> String {
+        if query.is_empty() { format!("{}{path}",self.base) }
+        else { format!("{}{path}?{query}",self.base) }
+    }

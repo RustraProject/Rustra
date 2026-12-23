@@ -1,0 +1,12 @@
+[workspace]
+
+[package]
+name = "generated-client-test"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+reqwest = {version = "0.12", default-features = false, features = ["blocking"]}

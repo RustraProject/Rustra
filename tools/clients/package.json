@@ -1,0 +1,8 @@
+{
+  "name": "rustra-contract-tests",
+  "private": true,
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "swagger-ui-dist": "5.36.0"
+  }
+}

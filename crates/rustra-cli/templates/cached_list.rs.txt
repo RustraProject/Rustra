@@ -1,0 +1,21 @@
+use crate::AppState;
+use super::{entity::@TYPE@, repository};
+use axum::{Extension, Json,extract::State,http::StatusCode};
+use rustra::cache::{Cache, Error};
+
+const LIST_KEY: &str = "@NAME@.list";
+
+pub async fn list_@NAME@(State(state):State<AppState>, Extension(cache):Extension<Cache>)
+    ->Result<Json<Vec<@TYPE@>>,StatusCode>{
+    let bytes = cache.get_or_load(LIST_KEY, std::time::Duration::from_secs(30), || async {
+        let rows = repository::list(&state).await.map_err(|_|Error::Load)?;
+        serde_json::to_vec(&rows).map_err(|_|Error::Load)
+    }).await.map_err(|_|StatusCode::SERVICE_UNAVAILABLE)?;
+    match serde_json::from_slice(&bytes) {
+        Ok(rows) => Ok(Json(rows)),
+        Err(_) => {
+            let _ = cache.invalidate(LIST_KEY).await;
+            repository::list(&state).await.map(Json)
+        }
+    }
+}

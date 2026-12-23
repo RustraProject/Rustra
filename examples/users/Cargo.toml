@@ -1,0 +1,21 @@
+[package]
+name = "users"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+
+[dependencies]
+rustra = { path = "../../crates/rustra", features = ["validation","macros","openapi"] }
+serde_json.workspace = true
+serde.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+rustra-test = { path = "../../crates/rustra-test" }
+axum.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible problem with a Rustra API, example or tool
+body:
+  - type: markdown
+    attributes:
+      value: "For sensitive reports follow SECURITY.md. Remove tokens, identity data and local paths from examples."
+  - type: textarea
+    id: environment
+    attributes:
+      label: Revision, Rust version, operating system and Cargo features
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction with synthetic data
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true

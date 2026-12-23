@@ -1,0 +1,18 @@
+[package]
+name = "storage-contract"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rustra = { path = "../../crates/rustra", default-features = false, features = ["postgres", "cache", "redis", "mysql", "sqlite", "mongodb", "search"] }
+tokio.workspace = true
+diesel = { version = "~2.3.14", default-features = false, features = ["sqlite"] }
+sea-orm = { version = "1.1.19", default-features = false, features = ["sqlx-sqlite", "runtime-tokio-rustls"] }
+serde_json.workspace = true
+tempfile = "3"

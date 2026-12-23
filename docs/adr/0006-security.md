@@ -1,0 +1,15 @@
+# 0006. Keep security optional and enforce registered policies at the HTTP boundary
+
+P10 groups the eight responsibilities in one optional rustra-security crate. The public facade exposes it through the security feature. Authorization, sessions, provider interaction, CORS, audit and rate limiting remain separate Rust modules. The web transport supplies the socket peer through Axum ConnectInfo without importing authentication libraries. The architecture check verifies that minimal, default and web consumers avoid the OpenID Connect and JWT libraries.
+
+The single crate keeps common identity types and request processing together. Eight independently versioned packages would require a public interface for internal login and credential state. Applications without the feature avoid these dependencies. Within the crate the public modules allow callers to verify access tokens separately or attach the complete router guard.
+
+The service chooses a trusted issuer and resource audience during startup. The OpenID Connect crate handles code exchange, PKCE, ID token authentication and nonce verification. The resource server uses jsonwebtoken with the RustCrypto backend for access-token signatures. Issuer and audience checks are independent of browser login. The first supported profile uses RS256 and signed tenant claims. Discovery and JWKS use constrained, same-origin HTTPS communication. A separate local constructor permits plaintext only on loopback IPs for repeatable Keycloak tests.
+
+Each allowed operation is registered by HTTP method and Axum route pattern. Missing policy and missing authorization attributes deny access. A handler receives only verified identity claims. The P08 integration records the required roles, scopes and parameter checks. The CLI starts an OIDC resource server when requested. A generated service requires an API scope and applies additional write and documentation roles. P09.02 still needs the P12 Redis adapter.
+
+A browser session stores a verified principal server-side. Host-only secure cookies identify the login transaction and session. Unsafe cookie operations require an allowed origin and a synchronizer token. Local logout invalidates this session. Access tokens accepted directly remain valid according to their issuer and local verification rules.
+
+A middleware decision can finish before the client sends the request body. On Windows, dropping the connection with an unread body sometimes reset the socket before clients could read the denial. Waiting for the entire body before deciding would expose authorization to slow uploads. After Hyper finishes writing the response, the transport discards at most 64 KiB for at most 50 ms, interrupted by server shutdown. This does not invoke handlers or accept more requests on the closed connection.
+
+Short-lived maps keep session, admission and duplicate checks bounded. The sample demonstrates tenant-specific data storage in process memory. Distributed enforcement and durable auditing require deployment-specific storage or sinks. An explicit audit interface accepts events with a small field allowlist. No raw request object or credential is passed to the sink.

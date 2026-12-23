@@ -1,0 +1,20 @@
+[package]
+name = "controllers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+
+[dependencies]
+kit = { package = "rustra", path = "../../crates/rustra", default-features = false, features = ["macros"] }
+serde.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+tokio.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,11 @@
+#[derive(serde::Deserialize)]
+pub struct Input {
+    name: String,
+}
+
+pub async fn create_@NAME@(State(state):State<AppState>,@CACHE_ARG@Json(input):Json<Input>)
+    ->Result<(StatusCode,Json<@TYPE@>),StatusCode>{
+    let name = super::service::normalize(&input.name).ok_or(StatusCode::UNPROCESSABLE_ENTITY)?;
+    let row = repository::insert(&state,name).await?;
+    @INVALIDATE@Ok((StatusCode::CREATED,Json(row)))
+}

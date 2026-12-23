@@ -1,0 +1,88 @@
+"""Check the GitHub file set without changing the index or exposing file contents."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+SPDX = "MIT OR Apache-2.0"
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def inventory():
+    data = git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    return {entry.decode("utf-8") for entry in data.split(b"\0") if entry}
+
+
+def check(files):
+    problems = []
+    required = {
+        "Cargo.toml", "Cargo.lock", "README.md", "CONTRIBUTING.md", "SECURITY.md",
+        ".env.example", ".cargo/config.toml", ".github/workflows/verify.yml",
+        "LICENSE-MIT", "LICENSE-APACHE", "deny.toml",
+    }
+    for missing in sorted(required - files):
+        problems.append(f"Missing required file {missing}")
+    ignored = git("ls-files", "--cached", "--ignored", "--exclude-standard", "-z")
+    if ignored:
+        problems.append("The Git index includes files excluded by repository ignore rules")
+    folded = set()
+    links = manifests = 0
+    for name in sorted(files):
+        path = ROOT / name
+        lower = name.casefold()
+        if lower in folded:
+            problems.append(f"Case-insensitive path collision at {name!r}")
+        folded.add(lower)
+        if path.is_symlink() or not path.is_file() or ROOT not in path.resolve().parents:
+            problems.append(f"Missing file or unexpected link at {name!r}")
+            continue
+        if path.name.startswith(".env") and path.name != ".env.example":
+            problems.append(f"Unexpected environment file at {name!r}")
+        if path.name == "Cargo.toml":
+            manifests += 1
+            doc = tomllib.loads(path.read_text(encoding="utf-8"))
+            if name == "Cargo.toml":
+                package = doc["workspace"]["package"]
+            else:
+                package = doc["package"]
+            if package.get("license") not in (SPDX, {"workspace": True}):
+                problems.append(f"Incorrect license metadata in {name}")
+            if package.get("publish") not in (False, {"workspace": True}):
+                problems.append(f"Cargo publication enabled in {name}")
+            if package.get("rust-version") not in ("1.88", {"workspace": True}):
+                problems.append(f"Unexpected Rust version in {name}")
+        if path.suffix == ".md":
+            for ref in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
+                if ref.startswith(("#", "mailto:")) or "://" in ref:
+                    continue
+                target = (path.parent / ref.split("#")[0]).resolve()
+                if not target.is_relative_to(ROOT):
+                    problems.append(f"Link outside repository in {name}")
+                    continue
+                relative = target.relative_to(ROOT).as_posix()
+                if relative not in files and not any(p.startswith(relative + "/") for p in files):
+                    problems.append(f"Link to unpublished file in {name}: {relative!r}")
+                links += 1
+        if name.startswith(".github/workflows/") and path.suffix in (".yml", ".yaml"):
+            for action in re.findall(r"^\s*(?:-\s*)?uses:\s*(\S+)", path.read_text(), re.M):
+                if not action.startswith("./") and not re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action):
+                    problems.append(f"Unpinned action in {name}")
+    for path in (ROOT / "fixtures").glob("*/Cargo.toml"):
+        if path.relative_to(ROOT).as_posix() in files:
+            lock = path.with_name("Cargo.lock").relative_to(ROOT).as_posix()
+            if lock not in files:
+                problems.append(f"Missing {lock}")
+    print(f"Checked {len(files)} files, {manifests} Cargo manifests and {links} local links")
+    return problems
+
+
+if __name__ == "__main__":
+    errors = check(inventory())
+    for message in errors:
+        print(message, file=sys.stderr)
+    sys.exit(1 if errors else 0)

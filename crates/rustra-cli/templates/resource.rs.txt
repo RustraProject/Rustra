@@ -1,0 +1,7 @@
+use crate::AppState;
+use super::{entity::@TYPE@, repository};
+use axum::{Json,extract::State,http::StatusCode};
+
+pub async fn list_@NAME@(State(state):State<AppState>)->Result<Json<Vec<@TYPE@>>,StatusCode>{
+    repository::list(&state).await.map(Json)
+}

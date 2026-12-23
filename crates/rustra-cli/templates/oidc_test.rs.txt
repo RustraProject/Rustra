@@ -1,0 +1,6 @@
+#[tokio::test]
+async fn @NAME@_requires_bearer_and_https() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/openapi.json"))).unwrap();
+    assert_eq!(contract["paths"]["/hello"]["get"]["security"][0]["bearerAuth"],serde_json::json!([]));
+    assert!(rustra::security::oauth2::Authority::discover("http://127.0.0.1","api").await.is_err());
+}

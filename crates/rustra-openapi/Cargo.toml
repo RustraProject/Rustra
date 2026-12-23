@@ -1,0 +1,17 @@
+[package]
+name = "rustra-openapi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+
+[dependencies]
+openapiv3 = "2.2"
+axum = { workspace = true, features = ["json"] }
+serde_json.workspace = true
+matchit = "=0.8.4"
+
+[lints]
+workspace = true

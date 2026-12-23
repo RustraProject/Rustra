@@ -1,0 +1,7 @@
+let issuer = std::env::var("RUSTRA_OIDC_ISSUER")?;
+    let audience = std::env::var("RUSTRA_OIDC_AUDIENCE")?;
+    let authority = if cfg!(debug_assertions) && std::env::var("RUSTRA_TEST_OIDC_LOOPBACK").as_deref() == Ok("1") {
+        rustra::security::oauth2::Authority::for_loopback_test(&issuer, &audience).await?
+    } else {
+        rustra::security::oauth2::Authority::discover(&issuer, &audience).await?
+    };

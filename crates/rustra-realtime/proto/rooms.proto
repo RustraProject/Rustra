@@ -1,0 +1,26 @@
+syntax = "proto3";
+package rustra.rooms.v1;
+
+service Rooms {
+  rpc Publish(PublishRequest) returns (Message);
+  rpc Next(WatchRequest) returns (Message);
+  rpc Watch(WatchRequest) returns (stream Message);
+}
+
+message PublishRequest {
+  string room = 1;
+  string text = 2;
+}
+
+message WatchRequest {
+  string room = 1;
+  optional string after = 2;
+}
+
+message Message {
+  string id = 1;
+  string room = 2;
+  string author = 3;
+  string text = 4;
+  string trace_id = 5;
+}

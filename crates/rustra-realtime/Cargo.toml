@@ -1,0 +1,47 @@
+[package]
+name = "rustra-realtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+sse = ["dep:async-stream"]
+websocket = ["axum/ws"]
+grpc = ["axum/http2", "dep:async-stream", "dep:tonic", "dep:tonic-prost", "dep:prost", "dep:tonic-prost-build", "dep:protox"]
+graphql = ["dep:async-graphql", "dep:async-graphql-derive", "dep:async-graphql-parser", "dep:async-graphql-value", "dep:psm"]
+
+[dependencies]
+rustra-security = { path = "../rustra-security" }
+rustra-observability = { path = "../rustra-observability" }
+rustra-error = { path = "../rustra-error" }
+axum = { workspace = true, features = ["json"] }
+tokio.workspace = true
+tokio-util = {version = "0.7", features = ["rt"]}
+hyper.workspace = true
+hyper-util = { workspace = true, features = ["server-auto"] }
+uuid = {version = "1", features = ["v4"]}
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+async-stream = { version = "0.3", optional = true }
+tonic = { version = "0.14.5", optional = true }
+tonic-prost = { version = "0.14.5", optional = true }
+prost = { version = "0.14", optional = true }
+async-graphql = { version = "=7.0.16", default-features = false, optional = true }
+
+# The 7.x crates use an internal macro ABI. Keep their versions synchronized.
+async-graphql-derive = { version = "=7.0.16", optional = true }
+async-graphql-parser = { version = "=7.0.16", optional = true }
+async-graphql-value = { version = "=7.0.16", optional = true }
+
+# Keep the P14 parser stack reproducible until all four GraphQL crates move together.
+psm = {version = "=0.1.27", optional = true}
+
+[build-dependencies]
+tonic-prost-build = { version = "0.14.5", optional = true }
+protox = { version = "0.9", optional = true }

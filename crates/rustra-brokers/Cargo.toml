@@ -1,0 +1,25 @@
+[package]
+name = "rustra-brokers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+kafka = ["dep:rskafka","dep:chrono"]
+nats = ["dep:async-nats","dep:futures-util"]
+rabbitmq = ["dep:amqprs"]
+
+[dependencies]
+rustra-events = { path = "../rustra-events" }
+async-trait.workspace = true
+tokio.workspace = true
+futures-util = {version = "0.3", optional = true}
+rskafka = {version = "0.6.0", default-features = false, optional = true}
+chrono = {version = "0.4", default-features = false, features = ["clock"], optional = true}
+amqprs = {version = "2.1.5", optional = true}
+async-nats = {version = "0.50.0", default-features = false, features = ["jetstream","ring","server_2_10","nuid"], optional = true}

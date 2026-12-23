@@ -1,0 +1,19 @@
+[workspace]
+
+[package]
+name = "consumer-messaging"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[features]
+events = ["framework/events"]
+outbox = ["framework/outbox"]
+kafka = ["framework/kafka"]
+rabbitmq = ["framework/rabbitmq"]
+nats = ["framework/nats"]
+
+[dependencies]
+framework = {package = "rustra", path = "../../crates/rustra", default-features = false}

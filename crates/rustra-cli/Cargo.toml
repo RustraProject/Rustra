@@ -1,0 +1,30 @@
+[package]
+name = "rustra-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rustra"
+path = "src/main.rs"
+# The binary shares its name with the library. CLI usage is in docs/cli.md.
+doc = false
+
+[dependencies]
+rustra-openapi = { path = "../rustra-openapi" }
+clap = { version = "4.5.54", features = ["derive"] }
+matchit = "=0.8.4"
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+rustra-config = { path = "../rustra-config" }
+syn = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

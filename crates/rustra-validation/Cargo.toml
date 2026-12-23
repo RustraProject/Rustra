@@ -1,0 +1,16 @@
+[package]
+name = "rustra-validation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+
+[dependencies]
+rustra-error = { path = "../rustra-error" }
+axum = { workspace = true, features = ["json","form","query","multipart"] }
+serde.workspace = true
+
+[lints]
+workspace = true
