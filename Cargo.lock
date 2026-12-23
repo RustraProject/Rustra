@@ -3680,7 +3680,7 @@ name = "rustra-security"
 version = "0.1.0-dev"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "jsonwebtoken",
  "openidconnect",
  "rand 0.10.5",
