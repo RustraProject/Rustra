@@ -1,10 +1,21 @@
 name: Workspace verification
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    # Dependabot also opens a pull request for the same commit.
+    branches-ignore: ['dependabot/**']
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
 concurrency:
   group: verify-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
+env:
+  # Runners are disposable. Keep assertions but omit debug symbols and incremental state.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  CARGO_INCREMENTAL: "0"
 jobs:
   repository:
     runs-on: ubuntu-latest

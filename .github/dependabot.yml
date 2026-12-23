@@ -1,6 +1,8 @@
 version: 2
 updates:
   - package-ecosystem: cargo
+    # Update compatible versions in the lockfiles. Review API and feature changes together.
+    versioning-strategy: lockfile-only
     directories:
       - "/"
       - "/fixtures/*"
