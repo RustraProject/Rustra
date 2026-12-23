@@ -37,10 +37,10 @@ async-graphql = { version = "=7.0.16", default-features = false, optional = true
 # The 7.x crates use an internal macro ABI. Keep their versions synchronized.
 async-graphql-derive = { version = "=7.0.16", optional = true }
 async-graphql-parser = { version = "=7.0.16", optional = true }
-async-graphql-value = { version = "=7.0.16", optional = true }
+async-graphql-value = { version = "=7.2.1", optional = true }
 
 # Keep the P14 parser stack reproducible until all four GraphQL crates move together.
-psm = {version = "=0.1.27", optional = true}
+psm = {version = "=0.1.32", optional = true}
 
 [build-dependencies]
 tonic-prost-build = { version = "0.14.5", optional = true }
