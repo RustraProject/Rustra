@@ -11,6 +11,8 @@ Rustra is a modular Rust framework for backend services. Start with an HTTP appl
 
 This repository contains source and examples through P14. APIs can change. Background jobs, the administration panel and the gateway are planned work. See the [capability ledger](docs/TRACEABILITY.md) for tested scope and the [dependency review](docs/repository.md) for unresolved advisories. No release is approved for production deployment.
 
+Read the [quickstart](site/content/quickstart.md), explore [examples](site/content/examples.md) or [run the documentation site](site/README.md).
+
 ## Run locally
 
 Install stable Rust with Cargo, then run this command from the repository root. The hello example needs no credentials, database or Docker.

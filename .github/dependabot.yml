@@ -12,7 +12,9 @@ updates:
       compatible-rust:
         update-types: [minor, patch]
   - package-ecosystem: npm
-    directory: "/tools/clients"
+    directories:
+      - "/tools/clients"
+      - "/site"
     schedule:
       interval: weekly
   - package-ecosystem: github-actions

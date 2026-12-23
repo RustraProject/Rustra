@@ -23,3 +23,6 @@ brand/*.css text eol=lf
 brand/*.cjs text eol=lf
 brand/**/*.png binary
 brand/*.ico binary
+site/*.mjs text eol=lf
+site/*.js text eol=lf
+site/*.css text eol=lf
