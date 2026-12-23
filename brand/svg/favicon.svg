@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="352" viewBox="0 0 352 352" role="img" aria-labelledby="title">
+  <title id="title">Rustra</title>
+  <rect width="352" height="352" rx="66" fill="#F66824"/>
+  <g transform="translate(36 43) scale(1)">
+    <path id="initial" fill="#16171B" d="M0 0H194L264 74V123L216 172L287 265H191L88 129H189L217 98L188 66H70L0 140ZM0 172L69 100V198L0 266Z"/>
+  </g>
+</svg>

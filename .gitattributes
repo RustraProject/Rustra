@@ -17,3 +17,9 @@ LICENSE-* text eol=lf
 Dockerfile text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
+brand/**/*.svg text eol=lf
+brand/*.html text eol=lf
+brand/*.css text eol=lf
+brand/*.cjs text eol=lf
+brand/**/*.png binary
+brand/*.ico binary

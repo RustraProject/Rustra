@@ -1,4 +1,9 @@
-# Rustra
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/svg/rustra-dark.svg">
+    <img alt="Rustra" src="brand/svg/rustra.svg" width="264">
+  </picture>
+</h1>
 
 Rustra is a modular Rust framework for backend services. Start with an HTTP application and opt into dependency injection, typed controllers, persistence, authentication, observability, messaging and real-time transports. The public `rustra` crate also exposes an Axum router for integration with existing services.
 
@@ -46,6 +51,7 @@ See the [consumer manifest](examples/hello/Cargo.toml) and [routes](examples/hel
 - [Contributing and verification](CONTRIBUTING.md)
 - [Implementation plan](docs/PLAN.md) and [coverage by capability](docs/TRACEABILITY.md)
 - [Repository checks and dependency review](docs/repository.md)
+- [Visual identity and logo downloads](brand/DESIGN.md)
 - [Security policy](SECURITY.md)
 
 ## Verification
