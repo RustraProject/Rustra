@@ -17,4 +17,4 @@ thiserror.workspace = true
 opentelemetry = { version = "0.31", default-features = false, features = ["trace"] }
 opentelemetry_sdk = { version = "0.31", default-features = false, features = ["trace"] }
 uuid = { version = "1", features = ["v4"] }
-rand = "0.9"
+rand = "0.10"
