@@ -3530,7 +3530,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
- "syn 2.0.119",
+ "syn 3.0.10",
  "tempfile",
  "tokio",
 ]
@@ -3595,7 +3595,7 @@ dependencies = [
  "proc-macro-crate",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
