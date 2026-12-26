@@ -1,9 +1,12 @@
-use rustra::{config::{Config,Profile}, web::Host};
+use rustra::{config::{Config,Environment,Profile}, web::Host};
 use @CRATE@::{application,AppState};
 
-#[tokio::main]
+@LOCAL_MODULE@#[tokio::main]
 async fn main() -> Result<(),Box<dyn std::error::Error>> {
-    let settings = Config::from_dir(".", Profile::Dev)?.env(std::env::vars()).resolve()?;
+    let profile = if cfg!(debug_assertions) { Profile::Dev } else { Profile::Prod };
+    let env = Environment::from_dir(".", profile)?;
+    let settings = Config::from_dir(".", profile)?.env(env.iter()).resolve()?;
+    @LOCAL_START@
     let ephemeral = std::env::args().any(|arg| arg == "--ephemeral");
     let address = if ephemeral {
         "127.0.0.1:0".parse()?

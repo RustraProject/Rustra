@@ -1,0 +1,14 @@
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: rustra
+      POSTGRES_PASSWORD: ${RUSTRA_LOCAL_PG_PASSWORD:?Set the local database password in .env}
+    ports:
+      - "127.0.0.1:${RUSTRA_LOCAL_PG_PORT:?Set the local port in .env}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "rustra"]
+      interval: 3s
+      timeout: 4s
+      retries: 30

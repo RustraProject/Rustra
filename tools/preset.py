@@ -24,7 +24,10 @@ def prepare(parent, env):
     assert (app / "Dockerfile").exists()
     assert "redis" in (app / "Cargo.container.toml").read_text(encoding="utf-8")
     keys = ["DATABASE_URL", "REDIS_URL", "RUSTRA_OIDC_ISSUER", "RUSTRA_OIDC_AUDIENCE"]
+    assert not rustra(app, env, "doctor")["errors"]
+    (app / ".env").rename(app / ".env.saved")
     bad = rustra(app, env, "doctor", expected=1)
+    (app / ".env.saved").rename(app / ".env")
     assert all(key in json.dumps(bad) for key in keys)
     for kind, name in [("module", "user"), ("controller", "user"), ("service", "user"),
                        ("repository", "user"), ("entity", "user"), ("migration", "create_users"),

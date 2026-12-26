@@ -42,6 +42,9 @@ pub struct New {
     /// Add a BuildKit recipe with a local framework context.
     #[arg(long)]
     docker: bool,
+    /// Generate Compose files but do not start services on a debug run.
+    #[arg(long)]
+    no_auto_start: bool,
     /// Show all planned files without writing.
     #[arg(long, alias = "preview")]
     dry_run: bool,
@@ -188,7 +191,7 @@ async fn openapi() -> axum::Json<serde_json::Value> {
     plan.add("src/lib.rs", lib);
     let state = if pg {
         plan.add("migrations/.gitkeep", "");
-        r#"let database = rustra::postgres::Database::connect(&std::env::var("DATABASE_URL")?, Default::default()).await?;
+        r#"let database = rustra::postgres::Database::connect(env.require("DATABASE_URL")?, Default::default()).await?;
     if std::env::args().any(|arg| arg == "--migrate") {
         database.migrate(&sqlx::migrate!()).await?;
         return Ok(());
@@ -198,6 +201,24 @@ async fn openapi() -> axum::Json<serde_json::Value> {
         "let state = AppState::default();"
     };
     let mut main = include_str!("../templates/main.rs.txt").replace("@CRATE@", &code);
+    let local = pg || project.cache.is_some() || project.auth.is_some();
+    main = main
+        .replace(
+            "@LOCAL_MODULE@",
+            if local {
+                "#[cfg(debug_assertions)]\nmod local;\n"
+            } else {
+                ""
+            },
+        )
+        .replace(
+            "@LOCAL_START@",
+            if local {
+                "#[cfg(debug_assertions)]\n    local::start(&env)?;"
+            } else {
+                ""
+            },
+        );
     if project.auth.is_some() {
         main = main
             .replace("application(state)", "application(state, authority)?")
@@ -219,7 +240,7 @@ async fn openapi() -> axum::Json<serde_json::Value> {
             )
         };
         let init = format!(
-            r#"let cache = rustra::cache::Cache::redis({namespace}, &std::env::var("REDIS_URL")?, rustra::cache::Outage::Bypass)?;
+            r#"let cache = rustra::cache::Cache::redis({namespace}, env.require("REDIS_URL")?, rustra::cache::Outage::Bypass)?;
     let listener ="#
         );
         main = main
@@ -275,6 +296,16 @@ async fn openapi() -> axum::Json<serde_json::Value> {
         plan.add(".dockerignore", "target\n.git\n.env*\napi\n");
         readme.push_str("\nBuild with docker buildx build --build-context framework=/path/to/Rustra --load -t service .\n");
     }
+    let services = crate::development::add(
+        &mut plan,
+        &project,
+        &workspace,
+        !options.no_auto_start,
+        &mut readme,
+    )?;
     plan.add("README.md", readme);
-    plan.apply(&root, options.dry_run)
+    let mut result = plan.apply(&root, options.dry_run)?;
+    result["development"] =
+        json!({"services":services,"auto_start":local && !options.no_auto_start});
+    Ok(result)
 }

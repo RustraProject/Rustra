@@ -1,4 +1,5 @@
 mod catalog;
+mod development;
 mod diagnostics;
 mod generate;
 mod plan;

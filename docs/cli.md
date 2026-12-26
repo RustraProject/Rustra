@@ -24,11 +24,29 @@ Open the printed loopback address at `/hello`. Send a JSON object such as `{"nam
 | `--database postgres` | Adds SQLx, Rustra ORM, pooled state and explicit migrations |
 | `--cache redis` | Adds Redis-backed list caching and requires `REDIS_URL` on startup |
 | `--auth oidc` | Enables scope and role enforcement |
-| `--docker` | Writes a Dockerfile, a container manifest and ignore rules |
+| `--docker` | Adds the application Dockerfile, container manifest and ignore rules. With no dependencies, Compose can build and run the app itself |
+| `--no-auto-start` | Keeps the selected Compose services but disables automatic startup on a debug run |
 | `--framework PATH` | Overrides the compiler's local workspace path. PATH contains `crates/rustra` |
 | `--name NAME` | Supplies a lowercase Cargo package name independently of the output directory |
 
 The local manifest contains an absolute path. Update the path when moving the Rustra workspace. Use `rustra new "سرویس نمونه" --name demo-service` for directories that cannot serve as package names. An existing unmanaged directory must be empty. Redis and OIDC can be enabled separately or together.
+
+## Local development
+
+Every project gets a private `.env` and a shareable `.env.example`. Creation generates independent credentials and selects available host ports for the requested dependencies. Check the private file for the assigned ports. The API listens on 127.0.0.1:8080 by default. Change the server port in application.toml or set `RUSTRA__SERVER__PORT` to run multiple APIs at once.
+
+| Selection | What happens when you run `cargo run` |
+| --- | --- |
+| No database, cache or issuer | Starts the application directly, even with OpenAPI or the Dockerfile option |
+| PostgreSQL | Starts a local database with a project-specific data volume |
+| Redis | Starts a password-protected cache |
+| OIDC | Imports a local Keycloak realm and waits for discovery to become available |
+
+Combine the presets as needed. For any external dependency, start Docker with Compose v2 supporting `up --wait`. Run `cargo run` from the generated project root. Only the selected dependencies are launched. Ports are bound to loopback. The first run may need to download images. The wizard and CLI preview never start containers.
+
+The application reads this project's .env only in debug builds. An explicit process variable takes precedence, including an empty value. A service whose URL or issuer is supplied in the process environment is managed externally. Set `RUSTRA_DEV_COMPOSE=0` to disable all automatic starts. Run `docker compose up -d --wait` to start them manually. Use `docker compose ps` to inspect the local stack and `docker compose down` when done. Stopping the API alone leaves these containers available for the next run. Database migrations remain explicit.
+
+On another machine, copy .env.example to .env and replace each placeholder with a unique random hex value. Use different port numbers for overlapping stacks. The production binary reads process variables, uses the production configuration profile and never launches Compose. Do not copy development credentials into a deployment.
 
 ## Generate the combined service
 
@@ -42,15 +60,15 @@ cargo run -- --migrate
 cargo run -- --ephemeral
 ```
 
-Set `DATABASE_URL`, `REDIS_URL`, `RUSTRA_OIDC_ISSUER` and `RUSTRA_OIDC_AUDIENCE` before running doctor. Pass credentials through your environment. Use a private Redis endpoint and give each deployment its own database or namespace. The generated list handler caches JSON under `rustra:{user-service:product.list}` for 30 seconds. A successful insert invalidates that key after the database acknowledges the write. A Redis outage falls back to the source. Read-only schema imports bypass the list cache. Memory-only projects include the process and start time in the namespace.
+The generated .env supplies `DATABASE_URL`, `REDIS_URL`, `RUSTRA_OIDC_ISSUER` and `RUSTRA_OIDC_AUDIENCE` locally. Set these variables explicitly for external services. Use a private Redis endpoint and give each deployment its own database or namespace. The generated list handler caches JSON under `rustra:{user-service:product.list}` for 30 seconds. A successful insert invalidates that key after the database acknowledges the write. A Redis outage falls back to the source. Read-only schema imports bypass the list cache. Memory-only projects include the process and start time in the namespace.
 
 Authorization runs before cache access. The example shares the same list among all authorized callers. Include tenant, authorization and query dimensions in the key before caching filtered results. External database writers must invalidate affected keys or allow the TTL to expire. See [cache consistency](storage.md) and run `python -B tools/preset.py --image` from the framework root to exercise the generated service against disposable dependencies.
 
 ## Generate an OIDC resource server
 
-Run `rustra new secure-service --auth oidc --openapi`. Set `RUSTRA_OIDC_ISSUER` to an HTTPS issuer URL and `RUSTRA_OIDC_AUDIENCE` to the API's client identifier before starting the service. Doctor checks these environment keys. The service validates discovery and access tokens at runtime. Every registered operation needs the `rustra.access` scope. Writes additionally need the API client role `writer`, and the OpenAPI endpoint needs `docs`. Scope and role requirements are exported with each operation. Apply tenant-specific storage policies in your application.
+Run `rustra new secure-service --auth oidc --openapi`. For an external identity provider, set `RUSTRA_OIDC_ISSUER` to an HTTPS issuer URL and `RUSTRA_OIDC_AUDIENCE` to the API's client identifier before starting the service. Doctor checks these environment keys. The service validates discovery and access tokens at runtime. Every registered operation needs the `rustra.access` scope. Writes additionally need the API client role `writer`, and the OpenAPI endpoint needs `docs`. Scope and role requirements are exported with each operation. Apply tenant-specific storage policies in your application.
 
-Only debug builds with an explicit `RUSTRA_TEST_OIDC_LOOPBACK=1` may use the test issuer on a loopback IP over HTTP. For interactive code login, cookies, CSRF, local logout and tenant checks see [the security example](security.md).
+The local issuer is available at `http://127.0.0.1:<RUSTRA_LOCAL_OIDC_PORT>/realms/rustra`. The client credentials grant for `local-check` uses `RUSTRA_LOCAL_SECRET`. It grants read access and the docs role. This is a local development realm. Only debug builds with an explicit `RUSTRA_TEST_OIDC_LOOPBACK=1` may use the test issuer on a loopback IP over HTTP. For interactive code login, cookies, CSRF, local logout and tenant checks see [the security example](security.md).
 
 ## Add components
 
@@ -96,7 +114,7 @@ The project manifest is `rustra.json`. The module graph uses `src/modules/<name>
 
 `dependencies` and `inspect` show direct Cargo edges from `cargo metadata --no-deps` and the declared module graph. Architecture checks concern registered boundaries. The unused-dependency scan searches Rust tokens and can miss macro or conditional usage. Its warnings are advisory. Doctor also resolves application configuration and checks required environment keys without printing values. Routes lists runtime endpoints, including the optional OpenAPI path.
 
-Use `--json` for one compact JSON document. Help is available on commands and subcommands. Exit 0 means success, including advisory warnings. Exit 1 indicates failing diagnostics or a breaking contract. Exit 2 covers invalid arguments, I/O errors, file conflicts, malformed input or a contract requiring review. Use `--dry-run` or `--preview` on new, generate and api export to inspect all planned contents. Replays accept identical files. A conflict stops the plan before any writes. Keep manual edits and choose a different name or directory to resolve collisions.
+Use `--json` for one compact JSON document. Help is available on commands and subcommands. Exit 0 means success, including advisory warnings. Exit 1 indicates failing diagnostics or a breaking contract. Exit 2 covers invalid arguments, I/O errors, file conflicts, malformed input or a contract requiring review. Use `--dry-run` or `--preview` on new, generate and api export to inspect planned files. The private .env entry omits its contents and has `private: true`. The `new` JSON result includes `development.services` and `development.auto_start`. Replays preserve local edits to .env and accept identical generated files. A conflict stops the plan before any writes. Keep manual edits and choose a different name or directory to resolve collisions.
 
 Bare `api export` writes the registered contract, Postman collection and three clients to `api/`. To export another contract use `rustra api export --input SPEC.json --out DIRECTORY`. See [the API profile](contracts.md) for client restrictions. Use a fresh output directory for changed contracts.
 

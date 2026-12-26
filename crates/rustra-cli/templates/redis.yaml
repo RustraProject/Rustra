@@ -1,0 +1,12 @@
+  redis:
+    image: redis:8.4.0
+    environment:
+      REDISCLI_AUTH: ${RUSTRA_LOCAL_REDIS_PASSWORD:?Set the local cache password in .env}
+    command: ["sh", "-ec", "exec redis-server --save '' --appendonly no --requirepass \"$$REDISCLI_AUTH\""]
+    ports:
+      - "127.0.0.1:${RUSTRA_LOCAL_REDIS_PORT:?Set the local port in .env}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 4s
+      retries: 30

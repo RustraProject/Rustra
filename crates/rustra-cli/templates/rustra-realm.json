@@ -1,0 +1,91 @@
+{
+  "realm": "rustra",
+  "enabled": true,
+  "sslRequired": "none",
+  "defaultSignatureAlgorithm": "RS256",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "client": {
+      "rustra-api": [
+        {
+          "name": "docs"
+        }
+      ]
+    }
+  },
+  "clientScopes": [
+    {
+      "name": "rustra.access",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "rustra-api",
+      "bearerOnly": true,
+      "protocol": "openid-connect",
+      "enabled": true
+    },
+    {
+      "clientId": "local-check",
+      "secret": "${RUSTRA_LOCAL_SECRET}",
+      "clientAuthenticatorType": "client-secret",
+      "publicClient": false,
+      "enabled": true,
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "rustra.access"
+      ],
+      "protocolMappers": [
+        {
+          "name": "API audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "rustra-api",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "API roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "rustra-api",
+            "multivalued": "true",
+            "claim.name": "resource_access.rustra-api.roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "Subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-local-check",
+      "enabled": true,
+      "serviceAccountClientId": "local-check",
+      "clientRoles": {
+        "rustra-api": [
+          "docs"
+        ]
+      }
+    }
+  ]
+}

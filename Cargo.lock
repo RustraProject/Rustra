@@ -3524,6 +3524,7 @@ name = "rustra-cli"
 version = "0.1.0-dev"
 dependencies = [
  "clap",
+ "getrandom 0.4.4",
  "matchit",
  "rustra-config",
  "rustra-openapi",
@@ -3539,7 +3540,9 @@ dependencies = [
 name = "rustra-config"
 version = "0.1.0-dev"
 dependencies = [
+ "dotenvy",
  "serde",
+ "tempfile",
  "thiserror 2.0.21",
  "toml",
 ]

@@ -13,6 +13,7 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
+getrandom = "0.4.4"
 rustra-openapi = { path = "../rustra-openapi" }
 clap = { version = "4.5.54", features = ["derive"] }
 matchit = "=0.8.4"

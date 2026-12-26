@@ -1,0 +1,34 @@
+use rustra::config::Environment;
+use std::process::Command;
+
+pub fn start(env: &Environment) -> Result<(), Box<dyn std::error::Error>> {
+    if env.get("RUSTRA_DEV_COMPOSE") != Some("1") {
+        return Ok(());
+    }
+    let migrate = std::env::args().any(|arg| arg == "--migrate");
+    let mut services = Vec::new();
+    for (service, key) in [
+@SERVICES@
+    ] {
+        if migrate && service != "postgres" {
+            continue;
+        }
+        let url = env.require(key)?;
+        if env.is_local(key) && (url.starts_with("http://127.0.0.1:") || url.contains("@127.0.0.1:")) {
+            services.push(service);
+        }
+    }
+    if services.is_empty() {
+        return Ok(());
+    }
+    eprintln!("Starting Rustra development services: {}", services.join(", "));
+    let status = Command::new("docker")
+        .args(["compose", "--env-file", ".env", "-f", "compose.yaml", "up", "-d", "--wait", "--wait-timeout", "240"])
+        .args(services)
+        .status()
+        .map_err(|_| "Cannot run Docker Compose. Start Docker or set RUSTRA_DEV_COMPOSE=0 and provide your own services.")?;
+    if !status.success() {
+        return Err("Local services failed to start. Check docker compose ps and docker compose logs.".into());
+    }
+    Ok(())
+}

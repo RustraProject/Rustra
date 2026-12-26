@@ -1,5 +1,7 @@
 //! Layered application settings with explicit data sources.
+mod environment;
 mod sources;
+pub use environment::Environment;
 use serde::{Deserialize, de::DeserializeOwned};
 pub use sources::Config;
 use std::{
@@ -20,6 +22,8 @@ pub enum Profile {
 pub enum Error {
     #[error("Cannot read settings at {0}")]
     Read(PathBuf),
+    #[error("Invalid .env file. Check the syntax of the local environment settings.")]
+    Dotenv,
     #[error("Invalid application TOML")]
     Syntax,
     #[error("Expected --section.key=value with a valid key")]

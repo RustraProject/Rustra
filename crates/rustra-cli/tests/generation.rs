@@ -145,6 +145,8 @@ fn doctor_distinguishes_warnings_configuration_and_bad_graphs() {
     assert!(graph["warnings"].to_string().contains("unused_probe"));
     assert!(graph["dependencies"].to_string().contains("rustra"));
     assert_eq!(graph["modules"][1]["requires"], json!(["hello"]));
+    assert_eq!(cli(root, &["doctor"], 0)["errors"], json!([]));
+    fs::rename(root.join(".env"), root.join(".env.saved")).unwrap();
     fs::write(root.join("application.toml"), "[server]\nport=0").unwrap();
     let doctor = cli(root, &["doctor"], 1);
     assert!(doctor["errors"].to_string().contains("DATABASE_URL"));

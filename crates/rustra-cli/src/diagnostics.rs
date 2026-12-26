@@ -1,5 +1,5 @@
 use crate::{Command, catalog::Catalog};
-use rustra_config::{Config, Profile};
+use rustra_config::{Config, Environment, Profile};
 use serde_json::{Value, json};
 use std::{collections::BTreeSet, fs, path::Path, process};
 
@@ -108,8 +108,12 @@ pub fn report(root: &Path, cmd: Command) -> Result<(u8, Value), String> {
         view["project"] = json!(app.project);
     }
     if matches!(cmd, Command::Doctor) {
-        let settings = Config::from_dir(root, Profile::Dev)
-            .and_then(|cfg| cfg.env(std::env::vars()).resolve());
+        let env = Environment::from_dir(root, Profile::Dev);
+        let settings = env.as_ref().map_err(ToString::to_string).and_then(|env| {
+            Config::from_dir(root, Profile::Dev)
+                .and_then(|cfg| cfg.env(env.iter()).resolve())
+                .map_err(|error| error.to_string())
+        });
         if let Err(e) = settings {
             errors.push(format!("Configuration error: {e}"));
         }
@@ -123,7 +127,10 @@ pub fn report(root: &Path, cmd: Command) -> Result<(u8, Value), String> {
             required.insert("DATABASE_URL");
         }
         for key in required {
-            if std::env::var(key).map_or(true, |s| s.trim().is_empty()) {
+            if env
+                .as_ref()
+                .is_ok_and(|values| values.require(key).is_err())
+            {
                 errors.push(format!("Missing environment variable {key}"));
             }
         }

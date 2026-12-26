@@ -45,6 +45,8 @@ fn oidc_generates_protected_handlers_and_private_api() {
         &["new", "protected", "--openapi", "--auth", "oidc"],
         0,
     );
+    assert_eq!(run(&app, &["doctor"], 0)["errors"], serde_json::json!([]));
+    fs::rename(app.join(".env"), app.join(".env.saved")).unwrap();
     let doctor = run(&app, &["doctor"], 1);
     for key in ["RUSTRA_OIDC_ISSUER", "RUSTRA_OIDC_AUDIENCE"] {
         assert!(doctor["errors"].to_string().contains(key));
