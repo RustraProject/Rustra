@@ -53,19 +53,18 @@ fn consumer_builder(
 
 // Krafka's nested debug futures can exhaust Windows' default 1 MiB main stack.
 // Grow for a single poll so cancellation and wakeups stay on the caller's task.
-async fn on_driver_stack<F: Future>(work: F) -> F::Output {
+fn on_driver_stack<F: Future>(work: F) -> impl Future<Output = F::Output> {
     let work = Box::pin(work);
     #[cfg(all(windows, debug_assertions))]
     {
         let mut work = work;
-        std::future::poll_fn(|cx| {
+        std::future::poll_fn(move |cx| {
             stacker::maybe_grow(3 * 1024 * 1024, 8 * 1024 * 1024, || work.as_mut().poll(cx))
         })
-        .await
     }
     #[cfg(not(all(windows, debug_assertions)))]
     {
-        work.await
+        work
     }
 }
 
@@ -84,13 +83,14 @@ impl<C: Checkpoint> Partition<C> {
         {
             return Err(Error::Invalid);
         }
-        let client = bounded(async {
+        let client = bounded(on_driver_stack(async {
             let servers = brokers.join(",");
-            // Keep large driver futures off the caller's stack in debug builds.
-            let producer = Box::pin(producer_builder(&servers).build())
+            let producer = producer_builder(&servers)
+                .build()
                 .await
                 .map_err(unavailable)?;
-            let consumer = Box::pin(consumer_builder(&servers, topic, partition).build())
+            let consumer = consumer_builder(&servers, topic, partition)
+                .build()
                 .await
                 .map_err(unavailable)?;
             consumer
@@ -103,7 +103,7 @@ impl<C: Checkpoint> Partition<C> {
                 topic: topic.to_owned(),
                 partition,
             })
-        })
+        }))
         .await?;
         Ok(Self::from_client(client, checkpoint))
     }
@@ -128,7 +128,7 @@ impl<C: Checkpoint> Publisher for Partition<C> {
         let record = ProducerRecord::new(&self.client.topic, body.to_vec())
             .with_partition(self.client.partition);
         bounded(async {
-            let metadata = Box::pin(self.client.producer.send_record(record))
+            let metadata = on_driver_stack(self.client.producer.send_record(record))
                 .await
                 .map_err(unavailable)?;
             if metadata.offset < 0
@@ -156,14 +156,15 @@ impl<C: Checkpoint> Consumer for Partition<C> {
             }
             // The durable checkpoint wins over any speculative driver read-ahead.
             let client = &self.client;
-            client
-                .consumer
-                .seek(&client.topic, client.partition, current)
-                .await
-                .map_err(unavailable)?;
-            let records = on_driver_stack(client.consumer.poll(Duration::from_millis(600)))
-                .await
-                .map_err(unavailable)?;
+            let records = on_driver_stack(async {
+                client
+                    .consumer
+                    .seek(&client.topic, client.partition, current)
+                    .await?;
+                client.consumer.poll(Duration::from_millis(600)).await
+            })
+            .await
+            .map_err(unavailable)?;
             let Some(first) = records.into_iter().next() else {
                 return Ok(None);
             };
