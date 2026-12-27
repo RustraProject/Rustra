@@ -51,4 +51,15 @@ cargo test --locked -p hello
 
 ## Start your own project
 
-For a standalone application, follow the [CLI guide](../../docs/cli.md) to generate a project or read [Core concepts](concepts.md) to wire the dependencies yourself.
+Stop the example to free port 8080. From the framework checkout, generate a standalone service in a sibling directory.
+
+```sh
+cargo build --locked -p rustra-cli
+./target/debug/rustra new ../shop-api --openapi
+cd ../shop-api
+cargo run
+```
+
+In PowerShell use `./target/debug/rustra.exe` for the second command. Visit `/hello` and `/openapi.json` on the printed address. The generated service reads its own private `.env` in debug builds. This example runs without Docker.
+
+To add PostgreSQL, Redis or a local OIDC provider during creation, follow the [CLI and Docker Compose guide](../../docs/cli.md). You can also [create the project in RustRover](../../docs/cli.md#create-a-project-in-rustrover) or read [Core concepts](concepts.md) to wire dependencies yourself.

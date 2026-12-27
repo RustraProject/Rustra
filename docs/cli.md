@@ -31,6 +31,15 @@ Open the printed loopback address at `/hello`. Send a JSON object such as `{"nam
 
 The local manifest contains an absolute path. Update the path when moving the Rustra workspace. Use `rustra new "سرویس نمونه" --name demo-service` for directories that cannot serve as package names. An existing unmanaged directory must be empty. Redis and OIDC can be enabled separately or together.
 
+## Create a project in RustRover
+
+1. Build the CLI from this checkout. Install [Rustra for RustRover 0.3.0](https://github.com/RustraProject/rustra-intellij/releases/tag/v0.3.0) in RustRover 2026.3.x using **Settings → Plugins → Install Plugin from Disk**. Select the plugin ZIP without unpacking it.
+2. In **Settings → Tools → Rustra**, choose the executable and the framework checkout. Click **Test Connection**. If the preview asks for a newer CLI, rebuild it and check the executable path.
+3. Select **New Project → Other → Rustra**, choose an empty directory and pick Minimal, Modular or Enterprise. Select integrations. Leave **Start local services on cargo run** enabled for automatic startup.
+4. Click **Preview Files**. Review the paths and click **Create**. The preview hides private values. Run `cargo run` from the generated project root.
+
+**Dockerfile** controls whether you can package the application as an image. Selecting PostgreSQL, Redis or OIDC creates `compose.yaml` even with **Dockerfile** unchecked. Clear the startup checkbox to manage those services yourself. This is equivalent to passing `--no-auto-start`.
+
 ## Local development
 
 Every project gets a private `.env` and a shareable `.env.example`. Creation generates independent credentials and selects available host ports for the requested dependencies. Check the private file for the assigned ports. The API listens on 127.0.0.1:8080 by default. Change the server port in application.toml or set `RUSTRA__SERVER__PORT` to run multiple APIs at once.
@@ -46,7 +55,9 @@ Combine the presets as needed. For any external dependency, start Docker with Co
 
 The application reads this project's .env only in debug builds. An explicit process variable takes precedence, including an empty value. A service whose URL or issuer is supplied in the process environment is managed externally. Set `RUSTRA_DEV_COMPOSE=0` to disable all automatic starts. Run `docker compose up -d --wait` to start them manually. Use `docker compose ps` to inspect the local stack and `docker compose down` when done. Stopping the API alone leaves these containers available for the next run. Database migrations remain explicit.
 
-On another machine, copy .env.example to .env and replace each placeholder with a unique random hex value. Use different port numbers for overlapping stacks. The production binary reads process variables, uses the production configuration profile and never launches Compose. Do not copy development credentials into a deployment.
+On another machine, copy `.env.example` to `.env` and replace each placeholder with a unique random hex value. Use different port numbers for overlapping stacks. The production binary reads process variables, uses the production configuration profile and never launches Compose. Do not copy development credentials into a deployment.
+
+If startup fails, run `rustra doctor` from the new project directory. Check `docker compose ps` for unhealthy services. If a local port is occupied, change its `RUSTRA_LOCAL_*_PORT` value in `.env` and restart the stack. The generator preserves existing secrets on repeated runs. Projects generated before this feature keep their original startup code.
 
 ## Generate the combined service
 
