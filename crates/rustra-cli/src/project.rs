@@ -63,7 +63,7 @@ fn manifest(project: &Project, path: &str) -> String {
     }
     let db = if project.database.is_some() {
         features.push("orm");
-        "sqlx = { version = \"0.8.6\", default-features = false, features = [\"runtime-tokio\", \"tls-rustls-ring-webpki\", \"postgres\", \"migrate\", \"macros\"] }\n"
+        "sqlx = { version = \"0.9.1\", default-features = false, features = [\"runtime-tokio\", \"tls-rustls-ring-webpki\", \"postgres\", \"migrate\", \"macros\"] }\n"
     } else {
         ""
     };

@@ -10,14 +10,16 @@ license.workspace = true
 workspace = true
 
 [features]
-mysql = ["dep:sqlx", "sqlx/mysql"]
-sqlite = ["dep:sqlx", "sqlx/sqlite"]
+mysql = ["dep:sqlx", "sqlx/mysql", "sqlx/mysql-rsa"]
+sqlite = ["dep:sqlx", "sqlx/sqlite", "dep:libsqlite3-sys"]
 mongodb = ["dep:mongodb"]
 search = ["dep:reqwest", "dep:serde_json", "dep:serde"]
 
 [dependencies]
-sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "migrate"], optional = true }
-mongodb = { version = "=3.3.0", default-features = false, features = ["compat-3-0-0", "rustls-tls"], optional = true }
+# Keep SQLx and Diesel on a fixed bundled SQLite even in downstream lockfiles.
+libsqlite3-sys = { version = "0.40", default-features = false, optional = true }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "migrate"], optional = true }
+mongodb = { version = "=3.11.0", default-features = false, features = ["compat-3-0-0", "rustls-tls"], optional = true }
 reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls", "json"], optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }

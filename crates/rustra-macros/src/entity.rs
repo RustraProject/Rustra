@@ -177,10 +177,15 @@ pub fn derive(input: ItemStruct) -> Result<TokenStream> {
                 Ok(#pg::sqlx::query(#delete).bind(id).execute(conn).await?.rows_affected()==1)
             }
             pub async fn page(conn:&mut #pg::PgConnection,sort:&str,descending:bool,limit:i64,offset:i64)->Result<Vec<Self>,#pg::DataError>{
-                if !matches!(sort,#(#sort)|*) || !(1..=100).contains(&limit)||offset<0 {return Err(#pg::DataError::InvalidInput);}
-                let order=if descending{" DESC"}else{" ASC"};
-                let sql=[#base,sort,order,#tie].concat();
-                Ok(#pg::sqlx::query_as::<_,Self>(&sql).bind(limit).bind(offset).fetch_all(conn).await?)
+                if !(1..=100).contains(&limit)||offset<0 {return Err(#pg::DataError::InvalidInput);}
+                let sql = match (sort,descending) {
+                    #(
+                        (#sort,true) => concat!(#base,#sort," DESC",#tie),
+                        (#sort,false) => concat!(#base,#sort," ASC",#tie),
+                    )*
+                    _ => return Err(#pg::DataError::InvalidInput),
+                };
+                Ok(#pg::sqlx::query_as::<_,Self>(sql).bind(limit).bind(offset).fetch_all(conn).await?)
             }
             #(#finders)*
         }

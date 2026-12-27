@@ -18,6 +18,20 @@ def inventory():
     return {entry.decode("utf-8") for entry in data.split(b"\0") if entry}
 
 
+def check_advisory_regressions(lock):
+    """Keep transitive dependencies in all consumers on the reviewed release lines."""
+    floors = {"rsa": (0, 10, 0), "libsqlite3-sys": (0, 39, 0)}
+    for package in lock["package"]:
+        name, version = package["name"], package["version"]
+        if name == "chrono":
+            yield f"{name} {version} reintroduces RUSTSEC-2026-0543"
+        if name in floors:
+            release, _, pre = version.partition("+")[0].partition("-")
+            numbers = tuple(map(int, release.split(".")))
+            if numbers < floors[name] or (numbers == floors[name] and pre):
+                yield f"{name} {version} predates the reviewed security fix"
+
+
 def check(files):
     problems = []
     required = {
@@ -43,6 +57,9 @@ def check(files):
             continue
         if path.name.startswith(".env") and path.name != ".env.example":
             problems.append(f"Unexpected environment file at {name!r}")
+        if path.name == "Cargo.lock":
+            lock = tomllib.loads(path.read_text(encoding="utf-8"))
+            problems.extend(f"{name}: {error}" for error in check_advisory_regressions(lock))
         if path.name == "Cargo.toml":
             manifests += 1
             doc = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -54,7 +71,7 @@ def check(files):
                 problems.append(f"Incorrect license metadata in {name}")
             if package.get("publish") not in (False, {"workspace": True}):
                 problems.append(f"Cargo publication enabled in {name}")
-            if package.get("rust-version") not in ("1.88", {"workspace": True}):
+            if package.get("rust-version") not in ("1.94.1", {"workspace": True}):
                 problems.append(f"Unexpected Rust version in {name}")
         if path.suffix == ".md":
             for ref in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):

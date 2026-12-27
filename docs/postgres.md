@@ -1,6 +1,6 @@
 # PostgreSQL and transactions
 
-Enable `postgres` for `rustra::postgres::{Database, PoolPolicy, DataError}`. It is independent of the web runtime. Enable `orm` for Entity, query and transactional. Keep connection strings in the application's secret provider. Disable statement logging and avoid logging the underlying SQLx error. The facade uses [SQLx 0.8](https://docs.rs/sqlx/0.8.6/sqlx/) and keeps `Database::pool` available for direct use.
+Enable `postgres` for `rustra::postgres::{Database, PoolPolicy, DataError}`. It is independent of the web runtime. Enable `orm` for Entity, query and transactional. Keep connection strings in the application's secret provider. Disable statement logging and avoid logging the underlying SQLx error. The facade uses [SQLx 0.9](https://docs.rs/sqlx/0.9.1/sqlx/) and keeps `Database::pool` available for direct use.
 
 ## Local verification
 

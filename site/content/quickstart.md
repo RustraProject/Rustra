@@ -1,6 +1,6 @@
 # Quickstart
 
-Run the included HTTP service and change its response. You need Git, Rust 1.88 or later, and Cargo. The example runs locally without a database, Docker or credentials.
+Run the included HTTP service and change its response. You need Git, Rust 1.94.1 or later, and Cargo. The example runs locally without a database, Docker or credentials.
 
 ## Get the source
 

@@ -1,16 +1,20 @@
 //! Explicit Kafka partition assignment with an application-owned durable next offset.
 use super::{bounded, unavailable};
 use driver::{
-    BackoffConfig,
-    client::{
-        ClientBuilder,
-        partition::{Compression, PartitionClient, UnknownTopicHandling},
-    },
-    record::Record,
+    consumer::{AutoOffsetReset, Consumer as KafkaConsumer},
+    producer::{Acks, Producer, ProducerRecord},
 };
-pub use rskafka as driver;
+pub use krafka as driver;
 use rustra_events::{Checkpoint, Consumer, Error, MAX_BYTES, Publisher, async_trait};
 use std::time::Duration;
+
+/// Bound topic and partition. Consumer group commits are deliberately disabled.
+pub struct PartitionClient {
+    pub producer: Producer,
+    pub consumer: KafkaConsumer,
+    pub topic: String,
+    pub partition: i32,
+}
 
 pub struct Partition<C> {
     client: PartitionClient,
@@ -34,19 +38,39 @@ impl<C: Checkpoint> Partition<C> {
             return Err(Error::Invalid);
         }
         let client = bounded(async {
-            let client = ClientBuilder::new(brokers)
-                .max_message_size(4 * 1024 * 1024)
-                .backoff_config(BackoffConfig {
-                    deadline: Some(Duration::from_secs(3)),
-                    ..Default::default()
-                })
+            let servers = brokers.join(",");
+            let producer = Producer::builder()
+                .bootstrap_servers(servers.clone())
+                .acks(Acks::All)
+                .request_timeout(Duration::from_secs(3))
+                .delivery_timeout(Duration::from_secs(6))
+                .max_request_size(4 * 1024 * 1024)
                 .build()
                 .await
                 .map_err(unavailable)?;
-            client
-                .partition_client(topic, partition, UnknownTopicHandling::Error)
+            let consumer = KafkaConsumer::builder()
+                .bootstrap_servers(servers)
+                .enable_auto_commit(false)
+                .auto_offset_reset(AutoOffsetReset::None)
+                .initial_offsets([((topic.to_owned(), partition), 0)].into())
+                .max_poll_records(1)
+                .max_partition_fetch_bytes(1024 * 1024)
+                .fetch_max_bytes(4 * 1024 * 1024)
+                .fetch_max_wait(Duration::from_millis(300))
+                .request_timeout(Duration::from_secs(3))
+                .build()
                 .await
-                .map_err(unavailable)
+                .map_err(unavailable)?;
+            consumer
+                .assign(topic, vec![partition])
+                .await
+                .map_err(unavailable)?;
+            Ok(PartitionClient {
+                producer,
+                consumer,
+                topic: topic.to_owned(),
+                partition,
+            })
         })
         .await?;
         Ok(Self::from_client(client, checkpoint))
@@ -69,19 +93,19 @@ impl<C: Checkpoint> Publisher for Partition<C> {
         if body.len() > MAX_BYTES {
             return Err(Error::Invalid);
         }
-        let record = Record {
-            key: None,
-            value: Some(body.to_vec()),
-            headers: Default::default(),
-            timestamp: chrono::Utc::now(),
-        };
+        let record = ProducerRecord::new(&self.client.topic, body.to_vec())
+            .with_partition(self.client.partition);
         bounded(async {
-            let offsets = self
+            let metadata = self
                 .client
-                .produce(vec![record], Compression::NoCompression)
+                .producer
+                .send_record(record)
                 .await
                 .map_err(unavailable)?;
-            if offsets.len() != 1 || offsets[0] < 0 {
+            if metadata.offset < 0
+                || metadata.partition != self.client.partition
+                || metadata.topic != self.client.topic
+            {
                 return Err(Error::Unavailable);
             }
             Ok(())
@@ -101,20 +125,30 @@ impl<C: Checkpoint> Consumer for Partition<C> {
             if current < 0 {
                 return Err(Error::Checkpoint);
             }
-            let (records, _) = self
-                .client
-                .fetch_records(current, 1..1024 * 1024, 300)
+            // The durable checkpoint wins over any speculative driver read-ahead.
+            let client = &self.client;
+            client
+                .consumer
+                .seek(&client.topic, client.partition, current)
+                .await
+                .map_err(unavailable)?;
+            let records = client
+                .consumer
+                .poll(Duration::from_millis(600))
                 .await
                 .map_err(unavailable)?;
             let Some(first) = records.into_iter().next() else {
                 return Ok(None);
             };
             // This adapter requires a non-compacted topic. Never silently skip a gap.
-            if first.offset != current {
+            if first.offset != current
+                || first.topic != client.topic
+                || first.partition != client.partition
+            {
                 return Err(Error::Checkpoint);
             }
             self.pending = Some((current, current.checked_add(1).ok_or(Error::Checkpoint)?));
-            Ok(Some(first.record.value.unwrap_or_default()))
+            Ok(Some(first.value.unwrap_or_default().to_vec()))
         })
         .await
     }

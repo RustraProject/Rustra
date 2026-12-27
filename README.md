@@ -7,7 +7,7 @@
 
 Rustra is a modular Rust framework for backend services. Start with an HTTP application and opt into dependency injection, typed controllers, persistence, authentication, observability, messaging and real-time transports. The public `rustra` crate also exposes an Axum router for integration with existing services.
 
-**Development preview** · Rust 1.88+ · Edition 2024 · [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
+**Development preview** · Rust 1.94.1+ · Edition 2024 · [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
 
 This repository contains source and examples through P14. APIs can change. Background jobs, the administration panel and the gateway are planned work. See the [capability ledger](docs/TRACEABILITY.md) for tested scope and the [dependency review](docs/repository.md) for unresolved advisories. No release is approved for production deployment.
 

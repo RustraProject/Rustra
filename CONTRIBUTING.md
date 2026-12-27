@@ -1,6 +1,6 @@
 # Contributing to Rustra
 
-Use stable Rust with rustfmt and Clippy. The minimum compiler is 1.88. Run `cargo +1.88.0 test --locked --workspace --all-features` when changing dependencies or Rust syntax. Keep Cargo.lock under version control. Run `cargo xtask verify` at the repository root. Add `--offline` to Cargo commands or set `CARGO_NET_OFFLINE=true` after dependencies have been fetched.
+Use stable Rust with rustfmt and Clippy. The minimum compiler is 1.94.1. Run `cargo +1.94.1 test --locked --workspace --all-features` when changing dependencies or Rust syntax. Keep Cargo.lock under version control. Run `cargo xtask verify` at the repository root. Add `--offline` to Cargo commands or set `CARGO_NET_OFFLINE=true` after dependencies have been fetched.
 
 Start from the earliest unfinished entry in [the plan](docs/PLAN.md). Write a failing scenario and a success case, implement a small change, and run the relevant package tests before the full suite. Update the example, docs, traceability and evidence in the same change. A skipped external service test leaves the requirement open. Keep test endpoints local and disposable. Use generated test data and never log secrets.
 

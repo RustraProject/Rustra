@@ -10,7 +10,7 @@ license.workspace = true
 workspace = true
 
 [features]
-kafka = ["dep:rskafka","dep:chrono"]
+kafka = ["dep:krafka"]
 nats = ["dep:async-nats","dep:futures-util"]
 rabbitmq = ["dep:amqprs"]
 
@@ -19,7 +19,6 @@ rustra-events = { path = "../rustra-events" }
 async-trait.workspace = true
 tokio.workspace = true
 futures-util = {version = "0.3", optional = true}
-rskafka = {version = "0.6.0", default-features = false, optional = true}
-chrono = {version = "0.4", default-features = false, features = ["clock"], optional = true}
+krafka = { version = "0.25.0", default-features = false, features = ["ring"], optional = true }
 amqprs = {version = "2.1.5", optional = true}
 async-nats = {version = "0.50.0", default-features = false, features = ["jetstream","ring","server_2_10","nuid"], optional = true}

@@ -115,7 +115,7 @@ fn verify() -> Result<(), String> {
                 "diesel",
                 "sea-orm",
                 "rdkafka",
-                "rskafka",
+                "krafka",
                 "amqprs",
                 "async-nats",
                 "rustra-events",
@@ -209,7 +209,7 @@ fn messaging_consumer() -> Result<(), String> {
         ("events", None),
         ("outbox", Some("sqlx")),
         ("nats", Some("async-nats")),
-        ("kafka", Some("rskafka")),
+        ("kafka", Some("krafka")),
         ("rabbitmq", Some("amqprs")),
     ] {
         let tree = capture(&[
@@ -230,7 +230,7 @@ fn messaging_consumer() -> Result<(), String> {
             .collect::<std::collections::HashSet<_>>();
         for driver in [
             "sqlx",
-            "rskafka",
+            "krafka",
             "amqprs",
             "async-nats",
             "rustra-web",

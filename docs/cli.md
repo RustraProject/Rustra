@@ -1,6 +1,6 @@
 # Rustra CLI
 
-Build the local executable with `cargo build --locked -p rustra-cli`. Use `target/debug/rustra` or `target\debug\rustra.exe` on Windows. The commands below assume this directory is on PATH. The workspace remains unpublished.
+Use Rust 1.94.1 or later. Build the local executable with `cargo build --locked -p rustra-cli`. Use `target/debug/rustra` or `target\debug\rustra.exe` on Windows. The commands below assume this directory is on PATH. The workspace remains unpublished.
 
 ## Start a project
 
@@ -57,7 +57,7 @@ The application reads this project's .env only in debug builds. An explicit proc
 
 On another machine, copy `.env.example` to `.env` and replace each placeholder with a unique random hex value. Use different port numbers for overlapping stacks. The production binary reads process variables, uses the production configuration profile and never launches Compose. Do not copy development credentials into a deployment.
 
-If startup fails, run `rustra doctor` from the new project directory. Check `docker compose ps` for unhealthy services. If a local port is occupied, change its `RUSTRA_LOCAL_*_PORT` value in `.env` and restart the stack. The generator preserves existing secrets on repeated runs. Projects generated before this feature keep their original startup code.
+If startup fails, run `rustra doctor` from the new project directory. Check `docker compose ps` for unhealthy services. If a local port is occupied, change its `RUSTRA_LOCAL_*_PORT` value in `.env` and restart the stack. The generator preserves existing secrets on repeated runs. Projects generated before this feature keep their original startup code. If you already depend on an older local checkout, read the [service upgrade notes](adr/0012-dependency-baseline.md) before updating the path.
 
 ## Generate the combined service
 

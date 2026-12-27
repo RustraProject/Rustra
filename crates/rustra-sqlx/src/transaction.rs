@@ -41,18 +41,27 @@ impl Database {
         work: impl AsyncFnOnce(&mut Tx<'_>) -> Result<T, DataError>,
     ) -> Result<T, DataError> {
         let mut tx = self.pool().begin().await?;
-        let isolation = match options.isolation {
-            Isolation::ReadCommitted => "READ COMMITTED",
-            Isolation::RepeatableRead => "REPEATABLE READ",
-            Isolation::Serializable => "SERIALIZABLE",
+        let sql = match (options.isolation, options.read_only) {
+            (Isolation::ReadCommitted, true) => {
+                "SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ ONLY"
+            }
+            (Isolation::ReadCommitted, false) => {
+                "SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE"
+            }
+            (Isolation::RepeatableRead, true) => {
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+            }
+            (Isolation::RepeatableRead, false) => {
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE"
+            }
+            (Isolation::Serializable, true) => {
+                "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY"
+            }
+            (Isolation::Serializable, false) => {
+                "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ WRITE"
+            }
         };
-        let access = if options.read_only {
-            "READ ONLY"
-        } else {
-            "READ WRITE"
-        };
-        let sql = format!("SET TRANSACTION ISOLATION LEVEL {isolation}, {access}");
-        sqlx::query(&sql).execute(&mut *tx).await?;
+        sqlx::query(sql).execute(&mut *tx).await?;
         let mut current = Tx {
             db: self,
             conn: &mut tx,

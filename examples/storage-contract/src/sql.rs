@@ -69,7 +69,7 @@ pub async fn sqlite() -> Result {
     db.migrate(&migrations).await?;
     db.ready().await?;
     let orm = SqlxSqliteConnector::from_sqlx_sqlite_pool(db.pool().clone());
-    orm.execute(Statement::from_sql_and_values(
+    orm.execute_raw(Statement::from_sql_and_values(
         DatabaseBackend::Sqlite,
         "INSERT INTO products(id,label) VALUES (?,?)",
         [1_i64.into(), "via-sea".into()],
@@ -105,7 +105,7 @@ pub async fn sqlite() -> Result {
         .await;
     assert!(result.is_err());
     let row = orm
-        .query_one(Statement::from_string(
+        .query_one_raw(Statement::from_string(
             DatabaseBackend::Sqlite,
             "SELECT label FROM products WHERE id=2",
         ))

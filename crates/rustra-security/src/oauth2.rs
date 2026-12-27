@@ -1,7 +1,6 @@
 //! OAuth 2.0 resource server for RS256 JWT access tokens.
 use crate::{Error, authorization::Identity, now};
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header, jwk::Jwk};
-use openidconnect::core::CoreProviderMetadata;
 use serde::Deserialize;
 use serde_json::Value;
 use std::{
@@ -19,7 +18,8 @@ struct Provider {
     issuer: String,
     audience: String,
     endpoint: Url,
-    metadata: CoreProviderMetadata,
+    authorization: Url,
+    token: Url,
     client: reqwest::Client,
     keys: Mutex<Cache>,
     workers: Arc<Semaphore>,
@@ -65,12 +65,18 @@ pub(crate) fn endpoint(value: &str, local: bool) -> Result<Url, Error> {
 }
 
 async fn fetch(client: &reqwest::Client, url: Url) -> Result<Value, Error> {
-    let mut res = client
+    let res = client
         .get(url)
         .send()
         .await
         .map_err(|_| Error::Unavailable)?;
-    if !res.status().is_success() {
+    response_json(res).await
+}
+
+pub(crate) async fn response_json<T: serde::de::DeserializeOwned>(
+    mut res: reqwest::Response,
+) -> Result<T, Error> {
+    if res.status() != reqwest::StatusCode::OK {
         return Err(Error::Unavailable);
     }
     let mut data = Vec::new();
@@ -143,7 +149,26 @@ impl Authority {
             }
         }
         let url = endpoint(doc["jwks_uri"].as_str().ok_or(Error::Config)?, local)?;
-        let metadata = serde_json::from_value(doc).map_err(|_| Error::Config)?;
+        let supports = |key: &str, required: &str| {
+            doc[key]
+                .as_array()
+                .is_some_and(|values| values.iter().any(|v| v == required))
+        };
+        if !supports("response_types_supported", "code")
+            || !supports("id_token_signing_alg_values_supported", "RS256")
+            || !doc["subject_types_supported"]
+                .as_array()
+                .is_some_and(|v| !v.is_empty())
+        {
+            return Err(Error::Config);
+        }
+        let authorization = endpoint(
+            doc["authorization_endpoint"]
+                .as_str()
+                .ok_or(Error::Config)?,
+            local,
+        )?;
+        let token = endpoint(doc["token_endpoint"].as_str().ok_or(Error::Config)?, local)?;
         let json = fetch(&client, url.clone()).await?;
         if !json["keys"].as_array().is_some_and(|v| !v.is_empty()) {
             return Err(Error::Config);
@@ -152,7 +177,8 @@ impl Authority {
             issuer: issuer.into(),
             audience: audience.into(),
             endpoint: url,
-            metadata,
+            authorization,
+            token,
             client,
             keys: Mutex::new(Cache {
                 json,
@@ -171,13 +197,11 @@ impl Authority {
     pub(crate) fn audience(&self) -> &str {
         &self.0.audience
     }
-    pub(crate) async fn metadata(&self, refresh: bool) -> Result<CoreProviderMetadata, Error> {
-        let mut cache = self.0.keys.lock().await;
-        if refresh {
-            self.refresh(&mut cache).await?;
-        }
-        let keys = serde_json::from_value(cache.json.clone()).map_err(|_| Error::Unavailable)?;
-        Ok(self.0.metadata.clone().set_jwks(keys))
+    pub(crate) fn authorization_endpoint(&self) -> Url {
+        self.0.authorization.clone()
+    }
+    pub(crate) fn token_endpoint(&self) -> Url {
+        self.0.token.clone()
     }
 
     async fn refresh(&self, cache: &mut Cache) -> Result<(), Error> {
@@ -202,6 +226,21 @@ impl Authority {
     }
 
     pub async fn verify(&self, token: &str) -> Result<Identity, Error> {
+        let (claims, kind) = self
+            .verify_signed::<Claims>(token, self.audience(), false)
+            .await?;
+        claims.identity(kind.as_deref(), self.audience(), now())
+    }
+
+    pub(crate) async fn verify_signed<T>(
+        &self,
+        token: &str,
+        audience: &str,
+        refresh: bool,
+    ) -> Result<(T, Option<String>), Error>
+    where
+        T: serde::de::DeserializeOwned + Clone + Send + 'static,
+    {
         if token.len() > 16384 {
             return Err(Error::Invalid);
         }
@@ -220,7 +259,8 @@ impl Authority {
             .ok_or(Error::Invalid)?;
         let key = {
             let mut cache = self.0.keys.lock().await;
-            if cache.updated.elapsed() >= Duration::from_secs(300)
+            if refresh
+                || cache.updated.elapsed() >= Duration::from_secs(300)
                 || find(&cache.json, kid)?.is_none()
             {
                 self.refresh(&mut cache).await?;
@@ -230,7 +270,7 @@ impl Authority {
         let mut validation = Validation::new(Algorithm::RS256);
         validation.set_required_spec_claims(&["iss", "aud", "exp", "sub"]);
         validation.set_issuer(&[self.issuer()]);
-        validation.set_audience(&[self.audience()]);
+        validation.set_audience(&[audience]);
         validation.leeway = 0;
         validation.validate_nbf = true;
         let permit = self
@@ -242,13 +282,13 @@ impl Authority {
         let raw = token.to_owned();
         let claims = tokio::task::spawn_blocking(move || {
             let _permit = permit;
-            decode::<Claims>(&raw, &key, &validation)
+            decode::<T>(&raw, &key, &validation)
                 .map(|d| d.claims)
                 .map_err(|_| Error::Invalid)
         })
         .await
         .map_err(|_| Error::Unavailable)??;
-        claims.identity(header.typ.as_deref(), self.audience(), now())
+        Ok((claims, header.typ))
     }
 }
 

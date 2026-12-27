@@ -2,7 +2,7 @@
 
 This repository is a development preview. The source code and examples are available under [MIT](../LICENSE-MIT) or [Apache-2.0](../LICENSE-APACHE). The workspace and standalone fixtures set `publish = false`. Creating a GitHub repository does not publish to crates.io. The phase plan, design records and verification evidence are engineering documentation. Personal session reports, the original project prompt, credentials and local build artifacts stay outside the GitHub file set. Keep a separate private backup of local-only records.
 
-The [compiler baseline decision](adr/0011-rust-baseline.md) explains the Rust 1.88 requirement and how to verify it.
+The [compiler baseline decision](adr/0012-dependency-baseline.md) explains the Rust 1.94.1 requirement and how to verify it.
 
 ## Before sharing a snapshot
 
@@ -11,7 +11,7 @@ Run these checks at the repository root with Git, Python 3.11+, stable Rust, Cli
 ```sh
 python -B tools/repository.py
 cargo xtask verify
-cargo +1.88.0 test --locked --workspace --all-features
+cargo +1.94.1 test --locked --workspace --all-features
 actionlint .github/workflows/verify.yml
 npm audit --prefix tools/clients --ignore-scripts --package-lock-only
 cargo deny --locked --all-features check licenses sources
@@ -22,15 +22,15 @@ Repeat the dependency checks for each fixture using `--manifest-path fixtures/<n
 
 Review the staged diff and Git author metadata before creating the first commit. Scan a clean checkout and its history with `gitleaks dir --redact .` and `gitleaks git --redact --log-opts="--all" .`. Keep reports outside the checkout. Verify that only intended source files are present, that check results apply to the exact tree to be shared and that no private notes or generated credentials were staged. The repository script checks file selection, links, manifest settings and action pins. It does not replace secret detection.
 
-## Outstanding dependency findings
+## Dependency migration
 
-The local G01 scan on 2026-12-21 reduced 17 workspace advisories to three. These findings remain visible in the advisory check. Treat them as open before making a public release.
+The workspace and independent consumers require Rust 1.94.1. The repository check examines every committed Cargo lockfile for regressions in these three dependency paths. Continue running the full advisory scan for new findings.
 
-| Advisory | Dependency path and follow-up |
+| Advisory | Changes in the dependency graph |
 | --- | --- |
-| [RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html) | `rsa 0.9.10` is selected by SQLx MySQL and OpenID Connect. Their constraints still select 0.9. Track upstream support for 0.10 or later and rerun authentication and database tests before changing providers. |
-| [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html) | SQLx SQLite selects `libsqlite3-sys 0.30.1`. Its version constraint excludes the fixed 0.39 series. Use only disposable, trusted database files for these examples. Revisit SQLx, Diesel and SeaORM together and rerun the file and migration checks. |
-| [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html) | The `chrono` maintenance advisory has no patched version in the database. Review replacement options with the Kafka driver and transitive consumers. |
+| [RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html) | SQLx MySQL and the JWT verifier use `rsa 0.10.0`. The browser flow uses the same RS256 verification code as the resource server with separate ID token and access token validation. |
+| [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html) | SQLx 0.9.1, Diesel 2.4 and SeaORM 2 share `libsqlite3-sys 0.40.0`. The SQLite feature constrains this version for new consumers. |
+| [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html) | Krafka, MongoDB 3.11 and the revised login flow remove the unmaintained `chrono` crate from the resolved graphs. |
 
 ## Continuous integration
 
