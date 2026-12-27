@@ -3307,6 +3307,7 @@ dependencies = [
  "futures-util",
  "krafka",
  "rustra-events",
+ "stacker",
  "tokio",
 ]
 

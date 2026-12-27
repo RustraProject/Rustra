@@ -10,7 +10,7 @@ license.workspace = true
 workspace = true
 
 [features]
-kafka = ["dep:krafka"]
+kafka = ["dep:krafka", "dep:stacker"]
 nats = ["dep:async-nats","dep:futures-util"]
 rabbitmq = ["dep:amqprs"]
 
@@ -22,3 +22,6 @@ futures-util = {version = "0.3", optional = true}
 krafka = { version = "0.25.0", default-features = false, features = ["ring"], optional = true }
 amqprs = {version = "2.1.5", optional = true}
 async-nats = {version = "0.50.0", default-features = false, features = ["jetstream","ring","server_2_10","nuid"], optional = true}
+
+[target.'cfg(windows)'.dependencies]
+stacker = { version = "0.1.25", optional = true }

@@ -22,6 +22,53 @@ pub struct Partition<C> {
     pending: Option<(i64, i64)>,
 }
 
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
+fn producer_builder(servers: &str) -> driver::producer::ProducerBuilder {
+    Producer::builder()
+        .bootstrap_servers(servers)
+        .acks(Acks::All)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .request_timeout(REQUEST_TIMEOUT)
+        .delivery_timeout(Duration::from_secs(6))
+        .max_request_size(4 * 1024 * 1024)
+}
+fn consumer_builder(
+    servers: &str,
+    topic: &str,
+    partition: i32,
+) -> driver::consumer::ConsumerBuilder {
+    KafkaConsumer::builder()
+        .bootstrap_servers(servers)
+        .enable_auto_commit(false)
+        .auto_offset_reset(AutoOffsetReset::None)
+        .initial_offsets([((topic.to_owned(), partition), 0)].into())
+        .max_poll_records(1)
+        .max_partition_fetch_bytes(1024 * 1024)
+        .fetch_max_bytes(4 * 1024 * 1024)
+        .fetch_max_wait(Duration::from_millis(300))
+        .connect_timeout(CONNECT_TIMEOUT)
+        .request_timeout(REQUEST_TIMEOUT)
+}
+
+// Krafka's nested debug futures can exhaust Windows' default 1 MiB main stack.
+// Grow for a single poll so cancellation and wakeups stay on the caller's task.
+async fn on_driver_stack<F: Future>(work: F) -> F::Output {
+    let work = Box::pin(work);
+    #[cfg(all(windows, debug_assertions))]
+    {
+        let mut work = work;
+        std::future::poll_fn(|cx| {
+            stacker::maybe_grow(3 * 1024 * 1024, 8 * 1024 * 1024, || work.as_mut().poll(cx))
+        })
+        .await
+    }
+    #[cfg(not(all(windows, debug_assertions)))]
+    {
+        work.await
+    }
+}
+
 impl<C: Checkpoint> Partition<C> {
     pub async fn connect(
         brokers: Vec<String>,
@@ -39,26 +86,11 @@ impl<C: Checkpoint> Partition<C> {
         }
         let client = bounded(async {
             let servers = brokers.join(",");
-            let producer = Producer::builder()
-                .bootstrap_servers(servers.clone())
-                .acks(Acks::All)
-                .request_timeout(Duration::from_secs(3))
-                .delivery_timeout(Duration::from_secs(6))
-                .max_request_size(4 * 1024 * 1024)
-                .build()
+            // Keep large driver futures off the caller's stack in debug builds.
+            let producer = Box::pin(producer_builder(&servers).build())
                 .await
                 .map_err(unavailable)?;
-            let consumer = KafkaConsumer::builder()
-                .bootstrap_servers(servers)
-                .enable_auto_commit(false)
-                .auto_offset_reset(AutoOffsetReset::None)
-                .initial_offsets([((topic.to_owned(), partition), 0)].into())
-                .max_poll_records(1)
-                .max_partition_fetch_bytes(1024 * 1024)
-                .fetch_max_bytes(4 * 1024 * 1024)
-                .fetch_max_wait(Duration::from_millis(300))
-                .request_timeout(Duration::from_secs(3))
-                .build()
+            let consumer = Box::pin(consumer_builder(&servers, topic, partition).build())
                 .await
                 .map_err(unavailable)?;
             consumer
@@ -96,10 +128,7 @@ impl<C: Checkpoint> Publisher for Partition<C> {
         let record = ProducerRecord::new(&self.client.topic, body.to_vec())
             .with_partition(self.client.partition);
         bounded(async {
-            let metadata = self
-                .client
-                .producer
-                .send_record(record)
+            let metadata = Box::pin(self.client.producer.send_record(record))
                 .await
                 .map_err(unavailable)?;
             if metadata.offset < 0
@@ -132,9 +161,7 @@ impl<C: Checkpoint> Consumer for Partition<C> {
                 .seek(&client.topic, client.partition, current)
                 .await
                 .map_err(unavailable)?;
-            let records = client
-                .consumer
-                .poll(Duration::from_millis(600))
+            let records = on_driver_stack(client.consumer.poll(Duration::from_millis(600)))
                 .await
                 .map_err(unavailable)?;
             let Some(first) = records.into_iter().next() else {
@@ -157,5 +184,22 @@ impl<C: Checkpoint> Consumer for Partition<C> {
         bounded(self.checkpoint.advance(current, next)).await?;
         self.pending = None;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn client_timeouts_fit_the_request_and_delivery_budgets() {
+        let endpoint = "127.0.0.1:9092";
+        let producer = producer_builder(endpoint).build_config().unwrap();
+        let consumer = consumer_builder(endpoint, "orders.created", 0)
+            .build_config()
+            .unwrap();
+        assert!(producer.connect_timeout() <= producer.request_timeout());
+        assert!(producer.request_timeout() < producer.delivery_timeout());
+        assert!(consumer.connect_timeout() <= consumer.request_timeout());
+        assert!(!consumer.enable_auto_commit());
     }
 }
