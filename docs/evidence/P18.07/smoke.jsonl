@@ -1,0 +1,17 @@
+{"kind":"configuration","started_utc":"2026-12-28T11:22:29Z","profile":"smoke","seconds":120,"window":10,"warmup":10,"rate":40,"clients":4,"limits":{"rss":100663296,"tasks":24,"connections":4,"queue":32},"deadline":10,"os":"Windows-11-10.0.26300-SP0","cpu":"Intel64 Family 6 Model 151 Stepping 2, GenuineIntel","logical":12,"physical":8,"ram":23320190976,"python":"3.14.5","psutil":"7.2.2","rustc":"rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: x86_64-pc-windows-msvc\nrelease: 1.98.1\nLLVM version: 22.1.8","cargo":"cargo 1.98.1 (797e8a9bc 2026-08-05)","build_profile":"release","workers":2,"logging":false}
+{"kind":"baseline","tasks":1,"queue":0,"connections":0,"rss":5435392}
+{"kind":"warm","offset":-10,"count":400,"errors":0,"max_lag_ms":13,"sample_us":[5996,1252,427,1070],"p50_us":839,"p95_us":1610,"p99_us":4484,"rss":6180864,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":0,"count":400,"errors":0,"max_lag_ms":4,"sample_us":[512,878,835,690],"p50_us":806,"p95_us":1126,"p99_us":1520,"rss":6180864,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":10,"count":400,"errors":0,"max_lag_ms":21,"sample_us":[767,1076,1141,869],"p50_us":830,"p95_us":1198,"p99_us":2252,"rss":6180864,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":20,"count":400,"errors":0,"max_lag_ms":10,"sample_us":[619,613,893,729],"p50_us":821,"p95_us":1141,"p99_us":1991,"rss":6139904,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":30,"count":400,"errors":0,"max_lag_ms":10,"sample_us":[890,959,865,814],"p50_us":844,"p95_us":1135,"p99_us":2143,"rss":6139904,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":40,"count":400,"errors":0,"max_lag_ms":1,"sample_us":[509,697,787,975],"p50_us":764,"p95_us":1067,"p99_us":1426,"rss":6213632,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":50,"count":400,"errors":0,"max_lag_ms":16,"sample_us":[855,851,797,953],"p50_us":846,"p95_us":1469,"p99_us":9792,"rss":6213632,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":60,"count":400,"errors":0,"max_lag_ms":19,"sample_us":[805,1234,938,1034],"p50_us":908,"p95_us":2127,"p99_us":11345,"rss":6213632,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":70,"count":400,"errors":0,"max_lag_ms":19,"sample_us":[932,1092,849,925],"p50_us":932,"p95_us":4466,"p99_us":14220,"rss":6213632,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":80,"count":400,"errors":0,"max_lag_ms":19,"sample_us":[989,818,723,941],"p50_us":1011,"p95_us":2112,"p99_us":3861,"rss":6213632,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":90,"count":400,"errors":0,"max_lag_ms":5,"sample_us":[1067,1450,1215,503],"p50_us":919,"p95_us":1421,"p99_us":2793,"rss":6213632,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":100,"count":400,"errors":0,"max_lag_ms":17,"sample_us":[986,771,1205,1346],"p50_us":1041,"p95_us":2084,"p99_us":3975,"rss":6213632,"tasks":5,"connections":4,"queue":0}
+{"kind":"window","offset":110,"count":400,"errors":0,"max_lag_ms":9,"sample_us":[648,1261,3762,1579],"p50_us":1059,"p95_us":1918,"p99_us":5550,"rss":6213632,"tasks":5,"connections":4,"queue":0}
+{"kind":"drain","drain_ms":54,"stop_us":3049,"growth":[],"tasks":1,"queue":0,"connections":0,"rss":6230016}
+{"kind":"passed","seconds":120}

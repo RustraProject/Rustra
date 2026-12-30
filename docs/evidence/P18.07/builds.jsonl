@@ -1,0 +1,16 @@
+{"kind":"configuration","jobs":5,"incremental":true,"offline":true,"toml":"current","include_web":true,"os":"Windows-11-10.0.26300-SP0","cpu":"Intel64 Family 6 Model 151 Stepping 2, GenuineIntel","logical":12,"physical":8,"ram":23320190976,"python":"3.14.5","psutil":"7.2.2","rustc":"rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: x86_64-pc-windows-msvc\nrelease: 1.98.1\nLLVM version: 22.1.8","cargo":"cargo 1.98.1 (797e8a9bc 2026-08-05)","build_profile":"release","workers":2,"logging":false}
+{"kind":"build","trial":1,"target":"web","clean_s":32.491,"edited_s":2.6069}
+{"kind":"build","trial":1,"target":"raw","clean_s":38.2494,"edited_s":2.3016}
+{"kind":"build","trial":1,"target":"framework","clean_s":35.7105,"edited_s":2.7504}
+{"kind":"build","trial":2,"target":"framework","clean_s":35.8327,"edited_s":2.4667}
+{"kind":"build","trial":2,"target":"web","clean_s":40.7494,"edited_s":2.6359}
+{"kind":"build","trial":2,"target":"raw","clean_s":37.1706,"edited_s":2.4689}
+{"kind":"build","trial":3,"target":"raw","clean_s":33.1712,"edited_s":2.3015}
+{"kind":"build","trial":3,"target":"framework","clean_s":39.2561,"edited_s":2.6843}
+{"kind":"build","trial":3,"target":"web","clean_s":39.8727,"edited_s":2.671}
+{"kind":"build","trial":4,"target":"web","clean_s":48.4574,"edited_s":2.6088}
+{"kind":"build","trial":4,"target":"framework","clean_s":31.7654,"edited_s":1.8085}
+{"kind":"build","trial":4,"target":"raw","clean_s":16.1892,"edited_s":1.5066}
+{"kind":"build","trial":5,"target":"raw","clean_s":15.0519,"edited_s":1.4017}
+{"kind":"build","trial":5,"target":"web","clean_s":18.3995,"edited_s":1.4088}
+{"kind":"build","trial":5,"target":"framework","clean_s":16.6602,"edited_s":1.5691}

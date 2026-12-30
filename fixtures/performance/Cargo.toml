@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["plain", "api", "injection", "driver"]
+
+[package]
+name = "soak"
+version = "0.1.0"
+rust-version = "1.94.1"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+axum = {version = "=0.8.9", default-features = false, features = ["http1", "tokio"]}
+futures-util = {version = "0.3", default-features = false}
+rustra = {path = "../../crates/rustra", default-features = false, features = ["web"]}
+tokio = {version = "1", features = ["rt-multi-thread", "macros", "sync", "net", "time"]}

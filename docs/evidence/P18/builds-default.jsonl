@@ -1,0 +1,11 @@
+{"kind":"configuration","jobs":5,"incremental":true,"offline":true,"os":"Windows-11-10.0.26300-SP0","cpu":"Intel64 Family 6 Model 151 Stepping 2, GenuineIntel","logical":12,"physical":8,"ram":23320190976,"python":"3.14.5","psutil":"7.2.2","rustc":"rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: x86_64-pc-windows-msvc\nrelease: 1.98.1\nLLVM version: 22.1.8","cargo":"cargo 1.98.1 (797e8a9bc 2026-08-05)","build_profile":"release","workers":2,"logging":false}
+{"kind":"build","trial":1,"target":"raw","clean_s":16.95,"edited_s":1.8525}
+{"kind":"build","trial":1,"target":"framework","clean_s":23.0667,"edited_s":2.2951}
+{"kind":"build","trial":2,"target":"framework","clean_s":21.8518,"edited_s":1.6395}
+{"kind":"build","trial":2,"target":"raw","clean_s":17.4017,"edited_s":2.1147}
+{"kind":"build","trial":3,"target":"raw","clean_s":19.674,"edited_s":1.9672}
+{"kind":"build","trial":3,"target":"framework","clean_s":21.6501,"edited_s":1.9302}
+{"kind":"build","trial":4,"target":"framework","clean_s":20.3137,"edited_s":1.6609}
+{"kind":"build","trial":4,"target":"raw","clean_s":15.5276,"edited_s":1.4149}
+{"kind":"build","trial":5,"target":"raw","clean_s":15.2357,"edited_s":1.3974}
+{"kind":"build","trial":5,"target":"framework","clean_s":18.0066,"edited_s":1.5422}

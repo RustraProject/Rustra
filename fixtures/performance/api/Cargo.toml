@@ -1,0 +1,28 @@
+[package]
+name = "perf-api"
+version = "0.1.0"
+rust-version = "1.94.1"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[features]
+framework = ["dep:rustra", "rustra/postgres", "rustra/security", "rustra/websocket"]
+p05 = ["dep:users", "dep:rustra"]
+count = ["dep:stats_alloc"]
+
+[dependencies]
+tokio = {version = "1", features = ["macros","net","rt-multi-thread","sync","time"]}
+axum = {version = "=0.8.9", default-features = false, features = ["http1","tokio","json","ws"]}
+serde = {version = "1", features = ["derive"]}
+sqlx = {version = "=0.9.1", default-features = false, features = ["runtime-tokio","tls-rustls-ring-webpki","postgres"]}
+rustra = {path = "../../../crates/rustra", default-features = false, features = ["validation","macros"],optional = true}
+users = {path = "../../../examples/users",optional = true}
+stats_alloc = {version = "=0.1.10", optional = true}
+
+[[example]]
+name = "transaction"
+required-features = ["framework"]

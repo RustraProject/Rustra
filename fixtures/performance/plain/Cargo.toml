@@ -1,0 +1,23 @@
+[package]
+name = "perf-plain"
+version = "0.1.0"
+rust-version = "1.94.1"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[features]
+default = ["raw"]
+raw = ["dep:axum", "dep:axum-baseline"]
+framework = ["dep:hello"]
+count = ["dep:stats_alloc"]
+
+[dependencies]
+tokio = {version = "1", features = ["macros","net","rt-multi-thread","sync","signal","time"]}
+axum = {version = "=0.8.9", default-features = false, features = ["http1","tokio"], optional = true}
+axum-baseline = {path = "../../../examples/axum-baseline",optional = true}
+hello = {path = "../../../examples/hello",optional = true}
+stats_alloc = {version = "=0.1.10", optional = true}

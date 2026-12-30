@@ -1,0 +1,19 @@
+# ADR 0016 · Local release measurement protocol
+
+P18 uses the [isolated Cargo workspace](../../fixtures/performance/Cargo.toml). The baseline is the independent P00 Axum router. The candidate uses the P01 application and normal Rustra server, including its connection limiting and graceful drain. Each executable has the same two-worker Tokio runtime and stdin shutdown trigger. No HTTP benchmark middleware or request logging is added to either plaintext app. Build the two feature sets separately to keep Cargo feature unification out of the comparison.
+
+## Decision
+
+Use different instruments for different questions.
+
+- A compiled closed-loop driver checks each full plaintext response and counts only successful round trips completed in a common window. Use one and four clients, five seconds after one second of warm-up. These rates are local observations, with the load generator sharing the host. A fixed input rate alone cannot demonstrate throughput capacity.
+- Use the Python monotonic clock to schedule an equal number of requests over persistent connections at an identical input rate. Record latency from intended dispatch to validated completion. This includes client scheduling delay. A round trip measured only after actual dispatch would hide queueing. Separate release binaries count allocations outside timed runs.
+- Start a fresh process for every measurement. Rotate the order of targets between trials. Use the same conditions for all five repetitions. Never pool individual latencies across trials for percentiles. Use nearest-rank percentiles within each trial, then report medians and ranges. An error, fewer than 1,000 observations, at least 1% of requests dispatched over one arrival interval late, or a window off by over 1% makes the timed sample inconclusive. Keep failed observations.
+- Compare both client counts separately against raw Axum. At most 5% throughput loss, 10% p99 growth, 10% idle RSS growth and 25% clean build growth are the plaintext targets. Record misses directly. A zero denominator cannot support a percentage. Measure at most two targeted implementation variants after investigating any miss. Preserve the baseline. Require unchanged contracts before promoting any change.
+- Use the real Rustra SQLx transaction wrapper and guarded SQL changes. Include a third web target with the P05 users app, validation and error boundary over direct SQLx. Use the P10 authorization policy with fixed preverified identities. Isolate P14 room delivery over an upgraded socket from authentication and heartbeat costs. These narrower scenarios are documented in the [runbook](../performance.md).
+- Count static injection after constructing the graph. Use a single-threaded counter with a positive control and require no added allocations. Collect source coverage on all library files in rustra-core with the same compiler's LLVM tools. Require more than 90% line coverage.
+- Use distinct smoke and long processes for 120 and 7,200 seconds after a ten-second warm-up. The bounded queue has 32 slots. Send 40 requests/s over four connections, sample resources every second, and record ten-second maxima and latency windows. Fail on any unexpected error, early exit, missed schedule over one second, RSS over 96 MiB, over 24 live tasks, over four active connections, queue overflow or work remaining after ten seconds. Require inspection for strictly increasing block minima across six blocks. A short run cannot qualify a long one.
+
+## Consequences
+
+The database and clients share machine resources with the application. Wall-clock build and network numbers are specific to the machine, load and caches. A new performance claim requires new matched evidence. The two-hour workload is independent of the short trials and can overlap other work. Its resource limits remain fixed. A resource spike, invalid trial or missing evidence must remain visible to the release review.
