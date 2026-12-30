@@ -1,0 +1,160 @@
+{
+  "toolchain": "rustc 1.94.1 (e408947bf 2026-03-25)",
+  "os": "Windows",
+  "arch": "AMD64",
+  "jobs": 5,
+  "profile": "dev, debug=0, incremental=1",
+  "development_time": "not measured",
+  "results": [
+    {
+      "name": "users-rustra",
+      "shared_rust": 231,
+      "adapter_rust": 79,
+      "shared_sql": 5,
+      "generated_rust": 0,
+      "clean_s": 47.283,
+      "statuses": [
+        200,
+        200,
+        401,
+        401,
+        403,
+        422,
+        422,
+        400,
+        415,
+        413,
+        201,
+        200,
+        201,
+        409,
+        200,
+        422,
+        422,
+        400,
+        404,
+        200,
+        200
+      ],
+      "errors": {
+        "401": "Unauthorized",
+        "403": "Forbidden",
+        "422": "Unprocessable Entity",
+        "400": "Bad Request",
+        "415": "Unsupported Media Type",
+        "413": "Payload Too Large",
+        "409": "Conflict",
+        "404": "Not Found"
+      },
+      "openapi_lines": 648,
+      "changed_s": 2.631,
+      "additional_probe": 200,
+      "diagnostic": [
+        {
+          "code": "E0277",
+          "message": "the trait bound `{integer}: Handler<_, _>` is not satisfied"
+        }
+      ]
+    },
+    {
+      "name": "users-axum",
+      "shared_rust": 231,
+      "adapter_rust": 57,
+      "shared_sql": 5,
+      "generated_rust": 0,
+      "clean_s": 40.758,
+      "statuses": [
+        200,
+        200,
+        401,
+        401,
+        403,
+        422,
+        422,
+        400,
+        415,
+        413,
+        201,
+        200,
+        201,
+        409,
+        200,
+        422,
+        422,
+        400,
+        404,
+        200,
+        200
+      ],
+      "errors": {
+        "401": "Unauthorized",
+        "403": "Forbidden",
+        "422": "Unprocessable Entity",
+        "400": "Bad Request",
+        "415": "Unsupported Media Type",
+        "413": "Payload Too Large",
+        "409": "Conflict",
+        "404": "Not Found"
+      },
+      "openapi_lines": 648,
+      "changed_s": 2.324,
+      "additional_probe": 200,
+      "diagnostic": [
+        {
+          "code": "E0277",
+          "message": "the trait bound `{integer}: Handler<_, _>` is not satisfied"
+        }
+      ]
+    },
+    {
+      "name": "users-summer",
+      "shared_rust": 231,
+      "adapter_rust": 67,
+      "shared_sql": 5,
+      "generated_rust": 0,
+      "clean_s": 55.445,
+      "statuses": [
+        200,
+        200,
+        401,
+        401,
+        403,
+        422,
+        422,
+        400,
+        415,
+        413,
+        201,
+        200,
+        201,
+        409,
+        200,
+        422,
+        422,
+        400,
+        404,
+        200,
+        200
+      ],
+      "errors": {
+        "401": "Unauthorized",
+        "403": "Forbidden",
+        "422": "Unprocessable Entity",
+        "400": "Bad Request",
+        "415": "Unsupported Media Type",
+        "413": "Payload Too Large",
+        "409": "Conflict",
+        "404": "Not Found"
+      },
+      "openapi_lines": 648,
+      "changed_s": 2.104,
+      "additional_probe": 200,
+      "diagnostic": [
+        {
+          "code": "E0277",
+          "message": "the trait bound `{integer}: Handler<_, _>` is not satisfied"
+        }
+      ]
+    }
+  ]
+}

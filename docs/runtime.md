@@ -2,6 +2,18 @@
 
 Load layered settings, start plugins in dependency order and drain HTTP connections on shutdown.
 
+## Choose the HTTP features
+
+The default `rustra` feature `web` includes the server, `Host`, `config` and `context`. Existing applications can keep their feature selections. For a service that supplies its own settings and shutdown signal, use the [hello configuration](../examples/hello/Cargo.toml).
+
+```toml
+[dependencies]
+rustra = { path = "../Rustra/crates/rustra", default-features = false, features = ["http"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+The `http` feature keeps `rustra::web`, `App`, `Routes`, HTTP extraction, the routing prelude and graceful shutdown. It skips the host configuration and lifecycle dependencies. Direct users of `rustra-web` can disable default features to omit its `host` feature. Cargo combines features across a build. Enabling `web` elsewhere restores the host dependencies. Check the effective graph with `cargo tree -p hello -e normal`. Use the default `web` setup for the examples below.
+
 ## Load settings
 
 ```toml

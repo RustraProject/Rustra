@@ -58,9 +58,31 @@ IDs map to the numbered phases in the [capability ledger](TRACEABILITY.md). Depe
 | P14.04 | 14.01 | Tonic gRPC | unary + streaming, deadline and cancellation |
 | P14.05 | 14.01 | GraphQL | depth, cost and batched author resolution |
 | P14.06 | 14.02–05 | Protocol integration | real clients, concurrent events, shutdown, feature isolation and regression |
-| P15.01 | 07, 10, 11 | Background work and administration | two workers, checkpoints, mail sink, tenant and field policy |
-| P15.02 | 13, 15.01 | Persistent jobs | bounded retries, restart and idempotent outcome |
-| P16.01 | 10, 11 | Gateway and resilience | two upstreams, failover, idempotency, queue limits |
-| P17.01 | 08 then 09–16 | Reference services and adoption | clean users/order builds, saga recovery, Axum and Summer-rs comparison |
-| P18.01 | 00, 01 then 17 | Baseline and load suite | five trials, latency, throughput, memory, builds and soak |
+| P15.01 | 07, 10, 11 | Calendar and interval scheduling | controlled time, DST gap/fold, contention, skip overlap |
+| P15.02 | 07, 13 | Persistent jobs | bounded retries, lease recovery, atomic outcome after restart |
+| P15.03 | 07 | Batch processing | transactional cursor, fault, resume, concurrent claims |
+| P15.04 | 02 | Mail | loopback SMTP sink, invalid envelope and header rejection |
+| P15.05 | 02 | Localization | English and Persian, regional and missing-key fallback |
+| P15.06 | 13, 15.04–05 | Queued notifications | transactional outbox rollback, local delivery and failure |
+| P15.07 | 12 | Local and S3-compatible file streams | large inputs, limits, cancellation, traversal, real bucket |
+| P15.08 | 07, 10 | Opt-in administration | tenant CRUD, filtering, pagination, audit, field policies in UI and API |
+| P15.09 | 15.01–08 | Integration | isolated features, process restart, full regression |
+| P16.01 | 10, 11 | Deadline and load policies | total and per-attempt budgets, cancellation, bounded waiters, breaker transitions |
+| P16.02 | 02 | Service discovery | DNS and mounted registry, trusted origins, bounded atomic refresh |
+| P16.03 | 11, 16.02 | HTTP client | pinned endpoint, bounded bodies, no redirect, deadline and cancellation |
+| P16.04 | 10, 11, 16.01–03 | Gateway | explicit routes, load balancing, health checks, trace and identity policy, write replay safety |
+| P16.05 | 16.04 | Live contract | two local listeners, delay, failure, recovery, load shedding, isolated consumer and regression |
+| P17.01 | 01, 08 | Standalone hello and gradual adoption | HTTP check with no database and an existing Axum route alongside a new Rustra route |
+| P17.02 | 05, 06, 08–10 | PostgreSQL directory | Run migrations twice, test roles, invalid requests, pages, persistence and OpenAPI compatibility via CLI |
+| P17.03 | 07, 11–13, 15 | Local checkout and operations | Fail outbox insertion, race for last unit, catch capacity error, verify atomicity, trace, cache, notification and dashboard |
+| P17.04 | 13, 15, 16 | Saga and CQRS | Disconnect after reserve and release, restart each process, recover without another effect and replay old revisions |
+| P17.05 | 17.01–04 | Developer comparison | Compare identical HTTP scenarios, manual and generated lines, diagnostics and measured clean and changed builds in fresh directories |
+| P18.01 | 00, 01, 17 | Matched release targets | Check protocol and database effects before measuring, validate the driver against known failures |
+| P18.02 | 05–07, 10, 14 | Workload matrix | Five fresh trials per target and concurrency, fixed-rate percentiles, successful throughput, CPU, RSS, errors and allocation counters |
+| P18.03 | 00, 01 | Startup, drain and compilation | Independent plaintext processes, release sizes, clean and equivalent incremental builds, medians and dispersion |
+| P18.04 | 03, 04 | Static injection and core coverage | Count allocations relative to direct calls and collect LLVM line coverage |
+| P18.05 | 01, 17 | Stability | Separate 120s and 7200s profiles, resource ceilings and timed drain |
+| P18.06 | 18.01–05 | Review | Preserve samples, compare targets, investigate misses and record release blockers |
+| P18.07 | 18.06 | HTTP and compilation follow-up | Check routing, peer identity, streaming and build isolation. Remeasure the same release targets and retain negative results |
+| P18.08 | 18.07 | HTTP profiling and PostgreSQL latency | Isolate CPU sets, check control drift, compare small and large streams, trace transaction setup, repeat the fixed-rate matrix and soak. [Full rerun](evidence/P18.08b.md) · [CPU placement and WAL comparison](evidence/P18.08c.md) |
 | P19.01 | 00–18 | Release readiness | upgrade, docs, license and local packaging review |

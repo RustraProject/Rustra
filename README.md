@@ -5,11 +5,11 @@
   </picture>
 </h1>
 
-Rustra is a modular Rust framework for backend services. Start with an HTTP application and opt into dependency injection, typed controllers, persistence, authentication, observability, messaging and real-time transports. The public `rustra` crate also exposes an Axum router for integration with existing services.
+Rustra is a modular Rust framework for backend services. Start with an HTTP application and opt into dependency injection, typed controllers, persistence, authentication, observability, messaging, real-time transports, background workers and an HTTP gateway. The public `rustra` crate also exposes an Axum router for integration with existing services.
 
 **Development preview** · Rust 1.94.1+ · Edition 2024 · [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
 
-This repository contains source and examples through P14. APIs can change. Background jobs, the administration panel and the gateway are planned work. See the [capability ledger](docs/TRACEABILITY.md) for tested scope and the [dependency review](docs/repository.md) for unresolved advisories. No release is approved for production deployment.
+This repository contains source and examples through P16. APIs can change. See the [capability ledger](docs/TRACEABILITY.md) for tested scope and the [dependency review](docs/repository.md) for the current dependency baseline. No release is approved for production deployment.
 
 Read the [quickstart](site/content/quickstart.md), explore [examples](site/content/examples.md) or [run the documentation site](site/README.md).
 
@@ -35,7 +35,7 @@ async fn main() -> std::io::Result<()> {
 }
 ```
 
-See the [consumer manifest](examples/hello/Cargo.toml) and [routes](examples/hello/src/lib.rs). From a separate project, use a local path to `crates/rustra` and depend on Tokio with `macros` and `rt-multi-thread`. Use `default-features = false` for the core alone. Add `features = ["web"]` for HTTP. Use `App::into_router()` to mount the routes in another Axum server or apply Tower layers. Use `serve_on` for a pre-bound Tokio listener and a shutdown future.
+See the [consumer manifest](examples/hello/Cargo.toml) and [routes](examples/hello/src/lib.rs). From a separate project, use a local path to `crates/rustra` and depend on Tokio with `macros` and `rt-multi-thread`. Use `default-features = false` for the core alone. Add `features = ["http"]` for routing and an HTTP server without the configuration loader. The default `web` feature includes HTTP, `Host`, settings and lifecycle management. Use `App::into_router()` to mount the routes in another Axum server or apply Tower layers. Use `serve_on` for a pre-bound Tokio listener and a shutdown future.
 
 ## Development
 
@@ -50,6 +50,10 @@ See the [consumer manifest](examples/hello/Cargo.toml) and [routes](examples/hel
 - [Observability, lifecycle probes and protected management](docs/observability.md)
 - [Versioned events, transactional outbox and inbox, Kafka, RabbitMQ and NATS](docs/messaging.md)
 - [Real-time rooms over HTTP, GraphQL, WebSocket, SSE and gRPC](docs/realtime.md)
+- [Background jobs, schedules, batch imports, notifications, file stores and administration](docs/background.md)
+- [HTTP client, discovery, deadlines, circuit breakers and gateway demo](docs/gateway.md)
+- [Reference applications, gradual adoption, order recovery and the users comparison](docs/reference.md)
+- [Reproducible performance measurements and stability checks](docs/performance.md)
 - [Contributing and verification](CONTRIBUTING.md)
 - [Implementation plan](docs/PLAN.md) and [coverage by capability](docs/TRACEABILITY.md)
 - [Repository checks and dependency review](docs/repository.md)

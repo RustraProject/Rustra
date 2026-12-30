@@ -62,6 +62,59 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B tools/messaging.py
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: -r tools/perf-requirements.txt
+          rustup component add llvm-tools-preview
+          .venv/bin/python -B tools/perf_test.py
+          .venv/bin/python -B tools/perf_coverage.py
+      - run: |
+          manifest=fixtures/performance/Cargo.toml
+          cargo fmt --manifest-path "$manifest" --all -- --check
+          cargo clippy --locked --manifest-path "$manifest" --workspace --all-targets -- -D warnings
+          cargo clippy --locked --manifest-path "$manifest" -p perf-api --features framework,count -- -D warnings
+          cargo clippy --locked --manifest-path "$manifest" -p perf-api --features p05,count -- -D warnings
+          cargo clippy --locked --manifest-path "$manifest" -p perf-plain --no-default-features --features framework,count -- -D warnings
+          cargo test --locked --manifest-path "$manifest" --workspace --all-targets --all-features
+          cargo build --locked --manifest-path "$manifest" --release -p soak
+      - run: |
+          .venv/bin/python -B tools/perf_build.py
+          .venv/bin/python -B tools/perf_run.py --check
+          .venv/bin/python -B tools/perf_soak.py smoke
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/reference_policy.py
+      - run: |
+          for manifest in fixtures/reference/Cargo.toml fixtures/reference/summer/Cargo.toml; do
+            cargo fmt --manifest-path "$manifest" --all -- --check
+            cargo clippy --locked --manifest-path "$manifest" --workspace --all-targets -- -D warnings
+            cargo test --locked --manifest-path "$manifest" --workspace --all-targets
+          done
+      - run: python3 -B tools/reference.py
+  background:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/background.py
   storage:
     runs-on: ubuntu-latest
     timeout-minutes: 45
