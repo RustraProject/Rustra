@@ -158,3 +158,6 @@ pub mod sqlite {
         }
     }
 }
+
+#[cfg(feature = "files")]
+pub mod files;

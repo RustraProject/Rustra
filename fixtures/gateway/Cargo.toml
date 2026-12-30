@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "consumer-gateway"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.94.1"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[features]
+resilience = ["framework/resilience"]
+discovery = ["framework/discovery"]
+http-client = ["framework/http-client"]
+gateway = ["framework/gateway"]
+
+[dependencies]
+framework = { package = "rustra", path = "../../crates/rustra", default-features = false }

@@ -55,3 +55,35 @@ pub use axum::http::request::Builder;
 pub fn request(method: &str, uri: &str) -> Builder {
     Request::builder().method(method).uri(uri)
 }
+
+/// A shared Unix millisecond clock for polling and lease tests.
+#[derive(Clone, Default)]
+pub struct ManualClock(std::sync::Arc<std::sync::atomic::AtomicI64>);
+impl ManualClock {
+    pub fn at(ms: i64) -> Self {
+        Self(std::sync::Arc::new(std::sync::atomic::AtomicI64::new(ms)))
+    }
+    pub fn now_ms(&self) -> i64 {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    pub fn advance(&self, ms: u64) {
+        use std::sync::atomic::Ordering::SeqCst;
+        self.0
+            .fetch_update(SeqCst, SeqCst, |value| {
+                Some(value.saturating_add_unsigned(ms))
+            })
+            .expect("update always returns a value");
+    }
+}
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn shared_time_does_not_wrap() {
+        let a = super::ManualClock::at(-10);
+        let b = a.clone();
+        b.advance(11);
+        assert_eq!(a.now_ms(), 1);
+        b.advance(u64::MAX);
+        assert_eq!(a.now_ms(), i64::MAX);
+    }
+}

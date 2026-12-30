@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "consumer-background"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.94.1"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[features]
+scheduler = ["framework/scheduler"]
+jobs = ["framework/jobs"]
+batch = ["framework/batch"]
+mail = ["framework/mail"]
+notification = ["framework/notification"]
+files = ["framework/files"]
+s3 = ["framework/s3"]
+i18n = ["framework/i18n"]
+admin = ["framework/admin"]
+
+[dependencies]
+framework = { package = "rustra", path = "../../crates/rustra", default-features = false }

@@ -1,0 +1,19 @@
+[package]
+name = "rustra-jobs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true
+rustra-events = { path = "../rustra-events" }
+rustra-sqlx = { path = "../rustra-sqlx" }
+async-trait.workspace = true
+tokio.workspace = true
+tracing = "0.1"
+serde_json.workspace = true

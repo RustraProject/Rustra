@@ -50,6 +50,8 @@ fn verify() -> Result<(), String> {
         "test --workspace",
         "test --workspace --doc",
         "check -p rustra --no-default-features",
+        "test -p rustra-web --no-default-features",
+        "test -p rustra --no-default-features --features http",
         "test -p rustra --no-default-features --features web",
         "test -p rustra --no-default-features --features di",
         "test -p rustra --no-default-features --features macros",
@@ -75,6 +77,19 @@ fn verify() -> Result<(), String> {
         "check -p rustra --no-default-features --features websocket",
         "check -p rustra --no-default-features --features grpc",
         "check -p rustra --no-default-features --features graphql",
+        "check -p rustra --no-default-features --features scheduler",
+        "check -p rustra --no-default-features --features jobs",
+        "check -p rustra --no-default-features --features batch",
+        "check -p rustra --no-default-features --features mail",
+        "check -p rustra --no-default-features --features notification",
+        "check -p rustra --no-default-features --features files",
+        "check -p rustra --no-default-features --features s3",
+        "check -p rustra --no-default-features --features i18n",
+        "check -p rustra --no-default-features --features admin",
+        "check -p rustra --no-default-features --features resilience",
+        "check -p rustra --no-default-features --features discovery",
+        "check -p rustra --no-default-features --features http-client",
+        "check -p rustra --no-default-features --features gateway",
         "test --workspace --all-features",
         "doc --workspace --no-deps --all-features",
     ] {
@@ -121,6 +136,18 @@ fn verify() -> Result<(), String> {
                 "rustra-events",
                 "rustra-outbox",
                 "rustra-brokers",
+                "rustra-discovery",
+                "rustra-http-client",
+                "rustra-resilience",
+                "rustra-gateway",
+                "rustra-jobs",
+                "rustra-admin",
+                "rustra-scheduler",
+                "rustra-batch",
+                "rustra-mail",
+                "rustra-notification",
+                "rustra-i18n",
+                "rusty-s3",
                 "rustra-realtime",
                 "async-graphql",
                 "tokio-tungstenite",
@@ -138,8 +165,131 @@ fn verify() -> Result<(), String> {
             }
         }
     }
+    let gateway = "fixtures/gateway/Cargo.toml";
+    run(&[
+        "check",
+        "--locked",
+        "--manifest-path",
+        gateway,
+        "--all-features",
+        "--target-dir",
+        "target/consumers",
+    ])?;
+    run(&["fmt", "--manifest-path", gateway, "--", "--check"])?;
+    let background = "fixtures/background/Cargo.toml";
+    run(&[
+        "check",
+        "--locked",
+        "--manifest-path",
+        background,
+        "--target-dir",
+        "target/consumers",
+        "--all-features",
+    ])?;
+    run(&["fmt", "--manifest-path", background, "--", "--check"])?;
     messaging_consumer()?;
     realtime_consumer()
+}
+
+fn gateway_features() -> Result<(), String> {
+    for feature in ["resilience", "discovery", "http-client", "gateway"] {
+        let tree = capture(&[
+            "tree",
+            "--locked",
+            "--manifest-path",
+            "fixtures/gateway/Cargo.toml",
+            "--features",
+            feature,
+            "-e",
+            "normal,build",
+            "--prefix",
+            "none",
+        ])?;
+        let names = tree
+            .lines()
+            .filter_map(|s| s.split_whitespace().next())
+            .collect::<std::collections::HashSet<_>>();
+        let gateway = feature == "gateway";
+        for (dep, expected) in [
+            ("rustra-resilience", gateway || feature == "resilience"),
+            ("rustra-discovery", feature != "resilience"),
+            ("rustra-http-client", gateway || feature == "http-client"),
+            ("reqwest", gateway || feature == "http-client"),
+            ("rustra-gateway", gateway),
+            ("rustra-security", gateway),
+            ("rustra-observability", gateway),
+            ("rustra-web", gateway),
+            ("sqlx", false),
+            ("rustra-jobs", false),
+            ("rustra-brokers", false),
+            ("rustra-realtime", false),
+        ] {
+            if names.contains(dep) != expected {
+                return Err(format!(
+                    "Unexpected dependency selection for {feature} and {dep}"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn background_features() -> Result<(), String> {
+    for feature in [
+        "scheduler",
+        "jobs",
+        "batch",
+        "mail",
+        "notification",
+        "files",
+        "s3",
+        "i18n",
+        "admin",
+    ] {
+        let tree = capture(&[
+            "tree",
+            "--locked",
+            "--manifest-path",
+            "fixtures/background/Cargo.toml",
+            "--features",
+            feature,
+            "-e",
+            "normal,build",
+            "--prefix",
+            "none",
+        ])?;
+        let names = tree
+            .lines()
+            .filter_map(|s| s.split_whitespace().next())
+            .collect::<std::collections::HashSet<_>>();
+        for (dep, expected) in [
+            ("rustra-jobs", matches!(feature, "scheduler" | "jobs")),
+            ("rustra-batch", feature == "batch"),
+            ("croner", feature == "scheduler"),
+            ("rustra-storage", matches!(feature, "files" | "s3")),
+            ("rusty-s3", feature == "s3"),
+            ("lettre", matches!(feature, "mail" | "notification")),
+            ("rustra-i18n", matches!(feature, "i18n" | "notification")),
+            ("rustra-outbox", feature == "notification"),
+            ("rustra-security", feature == "admin"),
+            (
+                "sqlx",
+                matches!(
+                    feature,
+                    "jobs" | "scheduler" | "batch" | "notification" | "admin"
+                ),
+            ),
+            ("rustra-brokers", false),
+            ("rustra-realtime", false),
+        ] {
+            if names.contains(dep) != expected {
+                return Err(format!(
+                    "Unexpected dependency selection for {feature} and {dep}"
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn realtime_consumer() -> Result<(), String> {
@@ -261,6 +411,25 @@ fn allowed(from: &str, to: &str) -> bool {
             to,
             "rustra-security" | "rustra-observability" | "rustra-error"
         ),
+        "rustra-i18n" | "rustra-mail" | "rustra-storage" => false,
+        "rustra-discovery" | "rustra-resilience" => false,
+        "rustra-http-client" => matches!(to, "rustra-discovery" | "rustra-observability"),
+        "rustra-gateway" => matches!(
+            to,
+            "rustra-security"
+                | "rustra-observability"
+                | "rustra-http-client"
+                | "rustra-discovery"
+                | "rustra-resilience"
+        ),
+        "rustra-admin" => matches!(to, "rustra-security" | "rustra-sqlx"),
+        "rustra-jobs" => matches!(to, "rustra-events" | "rustra-sqlx"),
+        "rustra-scheduler" => matches!(to, "rustra-jobs" | "rustra-sqlx" | "rustra-events"),
+        "rustra-batch" => to == "rustra-sqlx",
+        "rustra-notification" => matches!(
+            to,
+            "rustra-events" | "rustra-sqlx" | "rustra-outbox" | "rustra-i18n" | "rustra-mail"
+        ),
         "rustra-brokers" => to == "rustra-events",
         "rustra-outbox" => matches!(to, "rustra-events" | "rustra-sqlx"),
         "rustra-config" | "rustra-context" | "rustra-di" => to == "rustra-core",
@@ -274,6 +443,39 @@ fn allowed(from: &str, to: &str) -> bool {
         ),
         _ => true,
     }
+}
+
+fn http_features() -> Result<(), String> {
+    let graph = capture(&[
+        "tree",
+        "--locked",
+        "-p",
+        "rustra",
+        "--no-default-features",
+        "--features",
+        "http",
+        "-e",
+        "normal",
+        "--prefix",
+        "none",
+    ])?;
+    let mut has_web = false;
+    for name in graph
+        .lines()
+        .filter_map(|line| line.split_whitespace().next())
+    {
+        match name {
+            "rustra-web" => has_web = true,
+            "rustra-config" | "rustra-context" | "toml" | "dotenvy" => {
+                return Err(format!("The http feature unexpectedly depends on {name}"));
+            }
+            _ => {}
+        }
+    }
+    if !has_web {
+        return Err("The http feature must include rustra-web".into());
+    }
+    Ok(())
 }
 
 fn architecture() -> Result<(), String> {
@@ -304,6 +506,7 @@ fn architecture() -> Result<(), String> {
         !matches!(
             f.as_str(),
             "default"
+                | "http"
                 | "web"
                 | "di"
                 | "macros"
@@ -329,10 +532,26 @@ fn architecture() -> Result<(), String> {
                 | "websocket"
                 | "grpc"
                 | "graphql"
+                | "scheduler"
+                | "jobs"
+                | "batch"
+                | "mail"
+                | "notification"
+                | "files"
+                | "s3"
+                | "i18n"
+                | "admin"
+                | "resilience"
+                | "discovery"
+                | "http-client"
+                | "gateway"
         )
     }) {
         return Err(format!("Add feature coverage for {missing}"));
     }
+    http_features()?;
+    background_features()?;
+    gateway_features()?;
     for node in meta["resolve"]["nodes"].as_array().unwrap() {
         let from = names[node["id"].as_str().unwrap()];
         for dep in node["deps"].as_array().unwrap() {

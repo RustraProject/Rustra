@@ -1,4 +1,8 @@
 //! The Rustra entry point. Disable default features for the runtime-independent core.
+#[cfg(feature = "admin")]
+pub use rustra_admin as admin;
+#[cfg(feature = "batch")]
+pub use rustra_batch as batch;
 #[cfg(feature = "kafka")]
 pub use rustra_brokers::kafka;
 #[cfg(feature = "nats")]
@@ -12,14 +16,28 @@ pub use rustra_cache::redis;
 pub use rustra_core as core;
 #[cfg(feature = "di")]
 pub use rustra_di as di;
+#[cfg(feature = "discovery")]
+pub use rustra_discovery as discovery;
 #[cfg(feature = "validation")]
 pub use rustra_error as error;
 #[cfg(feature = "events")]
 pub use rustra_events as events;
+#[cfg(feature = "gateway")]
+pub use rustra_gateway as gateway;
+#[cfg(feature = "http-client")]
+pub use rustra_http_client as http_client;
+#[cfg(feature = "i18n")]
+pub use rustra_i18n as i18n;
+#[cfg(feature = "jobs")]
+pub use rustra_jobs as jobs;
 #[cfg(feature = "macros")]
 pub use rustra_macros::{Configuration, Inject, controller, main, routes, service};
 #[cfg(feature = "orm")]
 pub use rustra_macros::{Entity, query, transactional};
+#[cfg(feature = "mail")]
+pub use rustra_mail as mail;
+#[cfg(feature = "notification")]
+pub use rustra_notification as notification;
 #[cfg(feature = "observability")]
 pub use rustra_observability as observability;
 #[cfg(feature = "openapi")]
@@ -36,6 +54,10 @@ pub use rustra_realtime::grpc;
 pub use rustra_realtime::sse;
 #[cfg(feature = "websocket")]
 pub use rustra_realtime::websocket;
+#[cfg(feature = "resilience")]
+pub use rustra_resilience as resilience;
+#[cfg(feature = "scheduler")]
+pub use rustra_scheduler as scheduler;
 #[cfg(feature = "security")]
 pub use rustra_security as security;
 #[cfg(feature = "postgres")]
@@ -57,7 +79,7 @@ pub use rustra_storage::search;
 pub use rustra_storage::sqlite;
 #[cfg(feature = "validation")]
 pub use rustra_validation as validation;
-#[cfg(feature = "web")]
+#[cfg(feature = "http")]
 pub use rustra_web as web;
 #[cfg(feature = "web")]
 pub use rustra_web::{config, context};
@@ -72,11 +94,14 @@ pub mod prelude {
     pub use rustra_macros::{Configuration, Inject, controller, routes, service};
     #[cfg(feature = "validation")]
     pub use rustra_validation::{Form, Json, Pagination, Query, Validate, Validated};
-    #[cfg(feature = "web")]
+    #[cfg(feature = "http")]
     pub use rustra_web::{
         App,
         routing::{delete, get, patch, post, put},
     };
-    #[cfg(feature = "web")]
+    #[cfg(feature = "http")]
     pub use rustra_web::{Routes, extract::Path};
 }
+
+#[cfg(feature = "files")]
+pub use rustra_storage::files;

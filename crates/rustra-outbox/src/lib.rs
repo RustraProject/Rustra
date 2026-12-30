@@ -82,28 +82,41 @@ impl Store {
     }
     /// Propagate errors to the outer transaction. A full queue returns Constraint.
     pub async fn enqueue(&self, tx: &mut Tx<'_>, event: &Event) -> Result<(), DataError> {
-        tx.required(async |tx| {
-            let body = event.encode().map_err(|_| DataError::InvalidInput)?;
-            let result = sqlx::query(
-                "INSERT INTO rustra_queues AS q VALUES ($1,1)
-            ON CONFLICT(queue) DO UPDATE SET pending=q.pending+1 WHERE q.pending < $2",
-            )
-            .bind(&self.queue)
-            .bind(self.capacity)
-            .execute(tx.connection())
-            .await?;
-            if result.rows_affected() != 1 {
-                return Err(DataError::Constraint);
-            }
-            sqlx::query("INSERT INTO rustra_outbox(queue,event_id,body) VALUES($1,$2,$3)")
-                .bind(&self.queue)
-                .bind(event.id())
-                .bind(body)
-                .execute(tx.connection())
-                .await?;
-            Ok(())
-        })
-        .await
+        // A named future keeps the operation Send even when the caller
+        // is itself an async transaction closure in an HTTP handler.
+        let result = self.insert(tx.connection(), event).await;
+        if result.is_err() {
+            tx.mark_rollback_only();
+        }
+        result
+    }
+
+    async fn insert(
+        &self,
+        conn: &mut rustra_sqlx::PgConnection,
+        event: &Event,
+    ) -> Result<(), DataError> {
+        let body = event.encode().map_err(|_| DataError::InvalidInput)?;
+        // Keep the reservation and insert in one statement. The queue row
+        // stays locked until commit, including for concurrent publishers.
+        let result = sqlx::query(
+            "WITH reserved AS (
+                INSERT INTO rustra_queues AS q VALUES ($1,1)
+                ON CONFLICT(queue) DO UPDATE SET pending=q.pending+1 WHERE q.pending < $2
+                RETURNING queue
+             )
+             INSERT INTO rustra_outbox(queue,event_id,body) SELECT queue,$3,$4 FROM reserved",
+        )
+        .bind(&self.queue)
+        .bind(self.capacity)
+        .bind(event.id())
+        .bind(body)
+        .execute(conn)
+        .await?;
+        if result.rows_affected() != 1 {
+            return Err(DataError::Constraint);
+        }
+        Ok(())
     }
 
     /// Run one publication at a time. Stop taking new work on shutdown, finish

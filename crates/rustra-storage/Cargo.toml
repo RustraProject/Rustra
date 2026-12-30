@@ -10,6 +10,8 @@ license.workspace = true
 workspace = true
 
 [features]
+files = ["dep:tempfile", "tokio/fs", "dep:libc"]
+s3 = ["files", "dep:rusty-s3", "dep:tokio-util", "dep:reqwest", "reqwest/stream"]
 mysql = ["dep:sqlx", "sqlx/mysql", "sqlx/mysql-rsa"]
 sqlite = ["dep:sqlx", "sqlx/sqlite", "dep:libsqlite3-sys"]
 mongodb = ["dep:mongodb"]
@@ -25,3 +27,9 @@ serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 tokio.workspace = true
 thiserror.workspace = true
+tempfile = { version = "3", optional = true }
+rusty-s3 = { version = "0.12.0", default-features = false, features = ["rustcrypto"], optional = true }
+tokio-util = { version = "0.7", features = ["io"], optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2", optional = true }

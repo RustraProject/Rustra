@@ -1,0 +1,20 @@
+[package]
+name = "rustra-notification"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true
+rustra-events = { path = "../rustra-events" }
+rustra-mail = { path = "../rustra-mail" }
+rustra-i18n = { path = "../rustra-i18n" }
+rustra-outbox = { path = "../rustra-outbox" }
+rustra-sqlx = { path = "../rustra-sqlx" }
+serde.workspace = true
+async-trait.workspace = true

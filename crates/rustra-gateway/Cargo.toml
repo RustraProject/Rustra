@@ -1,0 +1,21 @@
+[package]
+name = "rustra-gateway"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rustra-resilience = { path = "../rustra-resilience" }
+rustra-discovery = { path = "../rustra-discovery" }
+rustra-http-client = { path = "../rustra-http-client", features = ["telemetry"] }
+rustra-security = { path = "../rustra-security" }
+rustra-observability = { path = "../rustra-observability" }
+axum = { workspace = true, features = ["matched-path"] }
+tokio.workspace = true
+thiserror.workspace = true
+tracing = "0.1"

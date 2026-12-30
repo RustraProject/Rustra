@@ -78,6 +78,28 @@ pub async fn verify(db: &Database, single: &Database) -> Result<()> {
         "Passed: explicit and annotated atomic orders, failure injection, concurrent stock and deferred commit failure"
     );
 
+    // Exercise every BEGIN variant on a single reused connection.
+    for (isolation, level) in [
+        (Isolation::ReadCommitted, "read committed"),
+        (Isolation::RepeatableRead, "repeatable read"),
+        (Isolation::Serializable, "serializable"),
+    ] {
+        for read_only in [true, false] {
+            let options = Options {
+                isolation,
+                read_only,
+                ..Options::default()
+            };
+            single.transaction(options, async |tx| {
+                let actual: (String, bool) = sqlx::query_as(
+                    "SELECT current_setting('transaction_isolation'), current_setting('transaction_read_only')::boolean"
+                ).fetch_one(tx.connection()).await?;
+                assert_eq!(actual, (level.to_owned(), read_only));
+                Ok(())
+            }).await?;
+        }
+    }
+
     let policy = Options {
         read_only: true,
         isolation: Isolation::Serializable,

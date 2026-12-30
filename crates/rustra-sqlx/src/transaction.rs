@@ -40,28 +40,19 @@ impl Database {
         options: Options,
         work: impl AsyncFnOnce(&mut Tx<'_>) -> Result<T, DataError>,
     ) -> Result<T, DataError> {
-        let mut tx = self.pool().begin().await?;
         let sql = match (options.isolation, options.read_only) {
-            (Isolation::ReadCommitted, true) => {
-                "SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ ONLY"
-            }
-            (Isolation::ReadCommitted, false) => {
-                "SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE"
-            }
-            (Isolation::RepeatableRead, true) => {
-                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
-            }
+            (Isolation::ReadCommitted, true) => "BEGIN ISOLATION LEVEL READ COMMITTED, READ ONLY",
+            (Isolation::ReadCommitted, false) => "BEGIN ISOLATION LEVEL READ COMMITTED, READ WRITE",
+            (Isolation::RepeatableRead, true) => "BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY",
             (Isolation::RepeatableRead, false) => {
-                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE"
+                "BEGIN ISOLATION LEVEL REPEATABLE READ, READ WRITE"
             }
-            (Isolation::Serializable, true) => {
-                "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY"
-            }
-            (Isolation::Serializable, false) => {
-                "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ WRITE"
-            }
+            (Isolation::Serializable, true) => "BEGIN ISOLATION LEVEL SERIALIZABLE, READ ONLY",
+            (Isolation::Serializable, false) => "BEGIN ISOLATION LEVEL SERIALIZABLE, READ WRITE",
         };
-        sqlx::query(sql).execute(&mut *tx).await?;
+        // Send the transaction characteristics with BEGIN. SQLx still owns
+        // the transaction guard, including rollback on cancellation.
+        let mut tx = self.pool().begin_with(sql).await?;
         let mut current = Tx {
             db: self,
             conn: &mut tx,
@@ -86,6 +77,12 @@ impl Database {
 impl Tx<'_> {
     pub fn connection(&mut self) -> &mut PgConnection {
         self.conn
+    }
+
+    /// Prevent commit even if the caller handles the operation error.
+    /// This affects the current scope, including a nested savepoint.
+    pub fn mark_rollback_only(&mut self) {
+        self.rollback_only = true;
     }
 
     /// Join the outer transaction. A failed operation poisons the whole unit of work.

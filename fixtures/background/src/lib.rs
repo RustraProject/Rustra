@@ -1,0 +1,19 @@
+//! Compile each optional API from outside the Rustra workspace.
+#[cfg(feature = "admin")]
+pub use framework::admin::Panel;
+#[cfg(feature = "batch")]
+pub use framework::batch::Batch;
+#[cfg(feature = "files")]
+pub use framework::files::Files;
+#[cfg(feature = "s3")]
+pub use framework::files::S3;
+#[cfg(feature = "i18n")]
+pub use framework::i18n::Catalog;
+#[cfg(feature = "jobs")]
+pub use framework::jobs::Queue;
+#[cfg(feature = "mail")]
+pub use framework::mail::Sink;
+#[cfg(feature = "notification")]
+pub use framework::notification::Notice;
+#[cfg(feature = "scheduler")]
+pub use framework::scheduler::Scheduler;

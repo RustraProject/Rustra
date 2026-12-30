@@ -7,6 +7,19 @@ publish.workspace = true
 license.workspace = true
 
 [features]
+resilience = ["dep:rustra-resilience"]
+discovery = ["dep:rustra-discovery"]
+http-client = ["discovery", "dep:rustra-http-client"]
+gateway = ["security", "observability", "resilience", "http-client", "dep:rustra-gateway"]
+scheduler = ["jobs", "dep:rustra-scheduler"]
+jobs = ["events", "postgres", "dep:rustra-jobs"]
+batch = ["postgres", "dep:rustra-batch"]
+mail = ["dep:rustra-mail"]
+notification = ["mail", "outbox", "i18n", "dep:rustra-notification"]
+files = ["dep:rustra-storage", "rustra-storage/files"]
+s3 = ["files", "rustra-storage/s3"]
+i18n = ["dep:rustra-i18n"]
+admin = ["security", "postgres", "dep:rustra-admin"]
 realtime = ["security", "observability", "dep:rustra-realtime"]
 sse = ["realtime", "rustra-realtime/sse"]
 grpc = ["realtime", "rustra-realtime/grpc"]
@@ -29,12 +42,24 @@ openapi = ["web","dep:rustra-openapi"]
 postgres = ["dep:rustra-sqlx", "rustra-cache?/postgres", "rustra-observability?/postgres"]
 orm = ["postgres", "dep:rustra-macros"]
 default = ["web"]
-web = ["dep:rustra-web"]
+http = ["dep:rustra-web"]
+web = ["http", "rustra-web/host"]
 di = ["dep:rustra-di"]
 macros = ["web", "dep:rustra-macros"]
 validation = ["web", "dep:rustra-error", "dep:rustra-validation"]
 
 [dependencies]
+rustra-resilience = { path = "../rustra-resilience", optional = true }
+rustra-discovery = { path = "../rustra-discovery", optional = true }
+rustra-http-client = { path = "../rustra-http-client", optional = true }
+rustra-gateway = { path = "../rustra-gateway", optional = true }
+rustra-jobs = { path = "../rustra-jobs", optional = true }
+rustra-scheduler = { path = "../rustra-scheduler", optional = true }
+rustra-batch = { path = "../rustra-batch", optional = true }
+rustra-mail = { path = "../rustra-mail", optional = true }
+rustra-i18n = { path = "../rustra-i18n", optional = true }
+rustra-notification = { path = "../rustra-notification", optional = true }
+rustra-admin = { path = "../rustra-admin", optional = true }
 rustra-realtime = { path = "../rustra-realtime", optional = true }
 rustra-events = {path = "../rustra-events", optional = true}
 rustra-outbox = {path = "../rustra-outbox", optional = true}
@@ -49,7 +74,7 @@ rustra-error = { path = "../rustra-error", optional = true }
 rustra-validation = { path = "../rustra-validation", optional = true }
 rustra-macros = { path = "../rustra-macros", optional = true }
 rustra-di = { path = "../rustra-di", optional = true }
-rustra-web = { path = "../rustra-web", optional = true }
+rustra-web = { path = "../rustra-web", default-features = false, optional = true }
 rustra-core = { path = "../rustra-core" }
 
 [lints]

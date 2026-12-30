@@ -1,10 +1,7 @@
 use axum::Router;
 use hyper::server::conn::http1;
-use hyper_util::{
-    rt::{TokioIo, TokioTimer},
-    service::TowerToHyperService,
-};
-use std::{io, time::Duration};
+use hyper_util::rt::{TokioIo, TokioTimer};
+use std::{io, net::SocketAddr, time::Duration};
 use tokio::{
     io::AsyncReadExt,
     net::{TcpListener, TcpStream},
@@ -15,12 +12,23 @@ use tokio::{
 
 const CONNECTION_LIMIT: usize = 1024;
 
-async fn connection(mut stream: TcpStream, router: Router, mut stop: watch::Receiver<()>) {
-    let Ok(peer) = stream.peer_addr() else { return };
-    let router = tower::ServiceBuilder::new()
-        .layer(axum::Extension(axum::extract::ConnectInfo(peer)))
-        .service(router);
-    let service = TowerToHyperService::new(router);
+async fn connection(
+    mut stream: TcpStream,
+    peer: SocketAddr,
+    router: Router,
+    mut stop: watch::Receiver<()>,
+) {
+    // Do not hold small streaming frames behind a delayed ACK. A socket
+    // option failure must not discard an otherwise usable connection.
+    let _ = stream.set_nodelay(true);
+    // Router<()> is always ready. Dispatch directly, keeping the peer in
+    // request extensions even when different routes share this connection.
+    let service = hyper::service::service_fn(move |mut request| {
+        request
+            .extensions_mut()
+            .insert(axum::extract::ConnectInfo(peer));
+        tower::Service::call(&mut router.clone(), request)
+    });
     {
         let response = http1::Builder::new()
             .timer(TokioTimer::new())
@@ -56,6 +64,8 @@ pub(super) async fn run(
     grace: Duration,
     on_stopping: impl FnOnce(),
 ) -> io::Result<()> {
+    // Materialize handler services once, before cloning the router for connections.
+    let router = router.with_state(());
     let (closing, _) = watch::channel(());
     let mut connections = JoinSet::new();
     tokio::pin!(stop);
@@ -68,7 +78,9 @@ pub(super) async fn run(
             }
             accepted = listener.accept(), if connections.len() < CONNECTION_LIMIT => {
                 match accepted {
-                    Ok((socket,_)) => { connections.spawn(connection(socket, router.clone(),closing.subscribe())); }
+                    Ok((socket, peer)) => {
+                        connections.spawn(connection(socket, peer, router.clone(), closing.subscribe()));
+                    }
                     Err(e) if matches!(e.kind(),io::ErrorKind::ConnectionAborted | io::ErrorKind::ConnectionReset | io::ErrorKind::Interrupted) => continue,
                     Err(e) => break Err(e),
                 }

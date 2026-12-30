@@ -1,0 +1,19 @@
+[package]
+name = "background"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rustra = { path = "../../crates/rustra", default-features = false, features = ["scheduler", "batch", "admin", "notification", "s3"] }
+rustra-test = { path = "../../crates/rustra-test" }
+async-trait.workspace = true
+tokio.workspace = true
+axum.workspace = true
+serde_json.workspace = true
+tempfile = "3"

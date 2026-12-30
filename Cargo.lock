@@ -377,6 +377,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "background"
+version = "0.1.0-dev"
+dependencies = [
+ "async-trait",
+ "axum",
+ "rustra",
+ "rustra-test",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "base16ct"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -692,6 +705,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f132a176423ee852e8f0a35d43088d1850966b50745be818a88b76f64b1c6cb"
 dependencies = [
  "rustc_version",
+]
+
+[[package]]
+name = "croner"
+version = "5.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2a43a7a5e466026996d96573b8cdec6a2f634375d36c05353a78489409dd3d0f"
+dependencies = [
+ "jiff",
 ]
 
 [[package]]
@@ -1161,6 +1183,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "email-encoding"
+version = "0.4.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a39e1f97267413d1585683852a5abb1dd99046e53ad175512f193565a1edc2b"
+dependencies = [
+ "base64 0.23.1",
+ "memchr",
+]
+
+[[package]]
+name = "email_address"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5ac312ad587ffc81c0295a636520aff8b16a5f925c2a9f6a6b2f40453c25b1bc"
+
+[[package]]
 name = "encoding_rs"
 version = "0.8.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1385,6 +1423,19 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "gateway-example"
+version = "0.1.0-dev"
+dependencies = [
+ "axum",
+ "reqwest",
+ "rustra",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tower",
 ]
 
 [[package]]
@@ -1846,10 +1897,13 @@ checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "jiff-tzdb",
+ "jiff-tzdb-platform",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -1871,6 +1925,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
 ]
 
 [[package]]
@@ -1950,6 +2019,30 @@ name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
+
+[[package]]
+name = "lettre"
+version = "0.11.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e02758b223b0a40f9f399e745bd9c63a2b93efd7900bf2724e5d004ed67d1fd7"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "email-encoding",
+ "email_address",
+ "futures-io",
+ "futures-util",
+ "getrandom 0.4.4",
+ "httpdate",
+ "idna",
+ "mime",
+ "nom",
+ "percent-encoding",
+ "quoted_printable",
+ "socket2 0.6.7",
+ "tokio",
+ "url",
+]
 
 [[package]]
 name = "libc"
@@ -2253,6 +2346,15 @@ name = "multimap"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1d87ecb2933e8aeadb3e3a02b828fed80a7528047e68b4f424523a0981a3a084"
+
+[[package]]
+name = "nom"
+version = "8.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "df9761775871bdef83bee530e60050f7e54b1105350d6884eb0fb4f46c2f9405"
+dependencies = [
+ "memchr",
+]
 
 [[package]]
 name = "nuid"
@@ -2931,6 +3033,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "quoted_printable"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "478e0585659a122aa407eb7e3c0e1fa51b1d8a870038bd29f0cf4a8551eea972"
+
+[[package]]
 name = "r-efi"
 version = "5.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3104,6 +3212,7 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "futures-core",
+ "futures-util",
  "http",
  "http-body",
  "http-body-util",
@@ -3123,12 +3232,14 @@ dependencies = [
  "sync_wrapper",
  "tokio",
  "tokio-rustls",
+ "tokio-util",
  "tower",
  "tower-http 0.6.11",
  "tower-service",
  "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+ "wasm-streams",
  "web-sys",
  "webpki-roots 1.0.12",
 ]
@@ -3279,22 +3390,56 @@ dependencies = [
 name = "rustra"
 version = "0.1.0-dev"
 dependencies = [
+ "rustra-admin",
+ "rustra-batch",
  "rustra-brokers",
  "rustra-cache",
  "rustra-core",
  "rustra-di",
+ "rustra-discovery",
  "rustra-error",
  "rustra-events",
+ "rustra-gateway",
+ "rustra-http-client",
+ "rustra-i18n",
+ "rustra-jobs",
  "rustra-macros",
+ "rustra-mail",
+ "rustra-notification",
  "rustra-observability",
  "rustra-openapi",
  "rustra-outbox",
  "rustra-realtime",
+ "rustra-resilience",
+ "rustra-scheduler",
  "rustra-security",
  "rustra-sqlx",
  "rustra-storage",
  "rustra-validation",
  "rustra-web",
+]
+
+[[package]]
+name = "rustra-admin"
+version = "0.1.0-dev"
+dependencies = [
+ "axum",
+ "rustra-security",
+ "rustra-sqlx",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "rustra-batch"
+version = "0.1.0-dev"
+dependencies = [
+ "async-trait",
+ "rustra-sqlx",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -3370,6 +3515,17 @@ name = "rustra-di"
 version = "0.1.0-dev"
 
 [[package]]
+name = "rustra-discovery"
+version = "0.1.0-dev"
+dependencies = [
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "rustra-error"
 version = "0.1.0-dev"
 dependencies = [
@@ -3394,6 +3550,55 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustra-gateway"
+version = "0.1.0-dev"
+dependencies = [
+ "axum",
+ "rustra-discovery",
+ "rustra-http-client",
+ "rustra-observability",
+ "rustra-resilience",
+ "rustra-security",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rustra-http-client"
+version = "0.1.0-dev"
+dependencies = [
+ "bytes",
+ "http",
+ "reqwest",
+ "rustra-discovery",
+ "rustra-observability",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "rustra-i18n"
+version = "0.1.0-dev"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rustra-jobs"
+version = "0.1.0-dev"
+dependencies = [
+ "async-trait",
+ "rustra-events",
+ "rustra-sqlx",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "rustra-macros"
 version = "0.1.0-dev"
 dependencies = [
@@ -3401,6 +3606,29 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "rustra-mail"
+version = "0.1.0-dev"
+dependencies = [
+ "lettre",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "rustra-notification"
+version = "0.1.0-dev"
+dependencies = [
+ "async-trait",
+ "rustra-events",
+ "rustra-i18n",
+ "rustra-mail",
+ "rustra-outbox",
+ "rustra-sqlx",
+ "serde",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3481,6 +3709,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustra-resilience"
+version = "0.1.0-dev"
+dependencies = [
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "rustra-scheduler"
+version = "0.1.0-dev"
+dependencies = [
+ "croner",
+ "jiff",
+ "rustra-events",
+ "rustra-jobs",
+ "rustra-sqlx",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "rustra-security"
 version = "0.1.0-dev"
 dependencies = [
@@ -3512,14 +3761,18 @@ dependencies = [
 name = "rustra-storage"
 version = "0.1.0-dev"
 dependencies = [
+ "libc",
  "libsqlite3-sys",
  "mongodb",
  "reqwest",
+ "rusty-s3",
  "serde",
  "serde_json",
  "sqlx",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -3562,6 +3815,20 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "rusty-s3"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7c091b4ca9c4d51c1a959fa746cc74f5a612a2242070a4ae7b14e22b04c71f8c"
+dependencies = [
+ "hmac 0.13.0",
+ "jiff",
+ "percent-encoding",
+ "sha2 0.11.3",
+ "url",
+ "zeroize",
+]
 
 [[package]]
 name = "ryu"
@@ -5063,6 +5330,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "wasm-streams"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15053d8d85c7eccdbefef60f06769760a563c7f0a9d6902a13d35c7800b0ad65"
+dependencies = [
+ "futures-util",
+ "js-sys",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

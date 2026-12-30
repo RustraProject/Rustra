@@ -8,7 +8,7 @@ license.workspace = true
 
 
 [dependencies]
-rustra = { path = "../../crates/rustra", default-features = false, features = ["web"] }
+rustra = { path = "../../crates/rustra", default-features = false, features = ["http"] }
 tokio.workspace = true
 
 [dev-dependencies]

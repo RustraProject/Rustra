@@ -6,10 +6,14 @@ mod routes;
 pub use routes::{RouteError, Routes, encode_segment};
 use std::{io, time::Duration};
 use tokio::net::{TcpListener, ToSocketAddrs};
+#[cfg(feature = "host")]
 mod host;
 mod server;
+#[cfg(feature = "host")]
 pub use host::Host;
+#[cfg(feature = "host")]
 pub use rustra_config as config;
+#[cfg(feature = "host")]
 pub use rustra_context as context;
 
 /// A collection of routes that can be served directly or merged into Axum.
