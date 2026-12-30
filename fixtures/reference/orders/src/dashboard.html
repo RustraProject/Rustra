@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders · Rustra</title>
+<style>
+*{{box-sizing:border-box}} body{{margin:0 auto;padding:32px 5%;max-width:940px;background:#17191c;color:#f9f7f4;font:16px/1.5 system-ui}}
+header,footer{{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}}
+header{{border-bottom:1px solid #444;padding-bottom:16px}} strong,a{{color:#ff915d}}
+h1{{font-size:clamp(28px,6vw,46px);letter-spacing:-.04em;margin-bottom:12px}}
+dl{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px;padding:24px 0}}
+dt,footer{{color:#c3c6cb}}dd{{margin:4px 0 0;font:600 36px ui-monospace,monospace}}
+table{{border-collapse:collapse;width:100%;margin-bottom:26px}}td,th{{text-align:left;border-bottom:1px solid #444;padding:13px 10px}}
+th:last-child,td:last-child{{text-align:right;font-variant-numeric:tabular-nums}}thead{{background:#262a2e}}
+</style></head>
+<body><header><strong>Rustra / Operations</strong><a href="/metrics">Prometheus metrics</a></header>
+<main><h1>Order processing</h1>
+<dl><div><dt>Local units left</dt><dd>{units}</dd></div><div><dt>Pending events</dt><dd>{events}</dd></div>
+<div><dt>Pending mail</dt><dd>{notices}</dd></div><div><dt>Dead letters</dt><dd>{dead}</dd></div></dl>
+<table aria-label="Order counts"><thead><tr><th>Projected state</th><th>Orders</th></tr></thead><tbody>{items}</tbody></table>
+</main><footer>Projections follow committed events.<a href="/dashboard">Refresh snapshot</a></footer></body></html>

@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "users-summer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+directory-core = { path = ".." }
+axum = { version = "=0.8.9", features = ["json", "query"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "time", "sync"] }
+serde = { version = "1", features = ["derive"] }
+summer = "=0.7.2"
+summer-web = {version="=0.7.3",default-features=false}
+# Summer 0.7.2 uses toml 0.9. Merge 0.3.12 changed its public Table to toml 1.x.
+serde-toml-merge = "=0.3.11"

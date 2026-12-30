@@ -1,0 +1,15 @@
+[package]
+name = "adoption"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+rustra = {workspace=true, features=["web"]}

@@ -1,9 +1,9 @@
 """Check the GitHub file set without changing the index or exposing file contents."""
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPDX = "MIT OR Apache-2.0"
@@ -18,13 +18,25 @@ def inventory():
     return {entry.decode("utf-8") for entry in data.split(b"\0") if entry}
 
 
-def check_advisory_regressions(lock):
-    """Keep transitive dependencies in all consumers on the reviewed release lines."""
+def check_advisory_regressions(lock, path=""):
+    """Keep Rustra graphs free of chrono. Audit the external comparison separately."""
+    external = path == "fixtures/reference/summer/Cargo.lock"
+    names = {p["name"] for p in lock["package"]}
+    if external and (not {"summer", "users-summer"} <= names or
+                     any(n == "rustra" or n.startswith("rustra-") for n in names)):
+        yield "Summer comparison must be a standalone external graph without Rustra"
+    if not external and "summer" in names:
+        yield "Summer is only permitted in the standalone comparison"
     floors = {"rsa": (0, 10, 0), "libsqlite3-sys": (0, 39, 0)}
     for package in lock["package"]:
         name, version = package["name"], package["version"]
         if name == "chrono":
-            yield f"{name} {version} reintroduces RUSTSEC-2026-0543"
+            if (external and version == "0.4.46" and
+                    package.get("checksum") == "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"):
+                print(f"{path}: RUSTSEC-2026-0543, unmaintained chrono {version} in the "
+                      "external Summer baseline only. Review on every Summer update.", file=sys.stderr)
+            else:
+                yield f"{name} {version} reintroduces RUSTSEC-2026-0543"
         if name in floors:
             release, _, pre = version.partition("+")[0].partition("-")
             numbers = tuple(map(int, release.split(".")))
@@ -59,7 +71,7 @@ def check(files):
             problems.append(f"Unexpected environment file at {name!r}")
         if path.name == "Cargo.lock":
             lock = tomllib.loads(path.read_text(encoding="utf-8"))
-            problems.extend(f"{name}: {error}" for error in check_advisory_regressions(lock))
+            problems.extend(f"{name}: {error}" for error in check_advisory_regressions(lock, name))
         if path.name == "Cargo.toml":
             manifests += 1
             doc = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -86,7 +98,7 @@ def check(files):
                     problems.append(f"Link to unpublished file in {name}: {relative!r}")
                 links += 1
         if name.startswith(".github/workflows/") and path.suffix in (".yml", ".yaml"):
-            for action in re.findall(r"^\s*(?:-\s*)?uses:\s*(\S+)", path.read_text(), re.M):
+            for action in re.findall(r"^\s*(?:-\s*)?uses:\s*(\S+)", path.read_text(), re.MULTILINE):
                 if not action.startswith("./") and not re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action):
                     problems.append(f"Unpinned action in {name}")
     for path in (ROOT / "fixtures").glob("*/Cargo.toml"):

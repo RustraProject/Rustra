@@ -1,0 +1,42 @@
+[workspace]
+resolver = "3"
+members = ["axum", "directory", "orders", "adoption"]
+exclude = ["summer"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.dependencies]
+axum = { version = "=0.8.9", features = ["json", "query"] }
+tokio = { version = "1", features = ["macros","net","rt-multi-thread","signal","time","sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio","tls-rustls-ring-webpki","postgres","macros","migrate"] }
+rustra = { path = "../../crates/rustra", default-features = false }
+directory-core = { path = "." }
+
+[package]
+name = "directory-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+subtle = "2.6"
