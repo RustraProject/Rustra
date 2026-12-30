@@ -87,3 +87,5 @@ Data lives in an isolated JSONB record table. No schema discovery occurs. Each o
 ## Verify
 
 Run `python -B tools/background.py` from the workspace with local Docker, Python 3 and Cargo. It provisions disposable PostgreSQL, MinIO and Mailpit on random loopback ports. A dedicated child exits with code 73 inside an open transaction. A second process checks recovery and the harness removes its containers. No external SMTP service is used. See [ADR 0013](adr/0013-background.md).
+
+On Linux AMD64 Docker daemons the test uses the digest-pinned `dappros/minio` mirror. The manifest matches the original Linux AMD64 image from `minio/minio:RELEASE.2025-09-07T16-13-09Z`. The original repository denied the hosted runner's pull. Other architectures still need the original tag available locally or from the registry. This image runs only in the integration test. The S3 adapter does not depend on a particular container registry.

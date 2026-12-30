@@ -68,15 +68,34 @@ impl ManualClock {
     }
     pub fn advance(&self, ms: u64) {
         use std::sync::atomic::Ordering::SeqCst;
-        self.0
-            .fetch_update(SeqCst, SeqCst, |value| {
-                Some(value.saturating_add_unsigned(ms))
-            })
-            .expect("update always returns a value");
+        // try_update is unavailable on the minimum supported compiler.
+        let mut current = self.now_ms();
+        loop {
+            let next = current.saturating_add_unsigned(ms);
+            match self.0.compare_exchange_weak(current, next, SeqCst, SeqCst) {
+                Ok(_) => return,
+                Err(observed) => current = observed,
+            }
+        }
     }
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn concurrent_advances_preserve_all_increments() {
+        let clock = super::ManualClock::at(-100);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..1_000 {
+                        clock.advance(1);
+                    }
+                });
+            }
+        });
+        assert_eq!(clock.now_ms(), 3_900);
+    }
+
     #[test]
     fn shared_time_does_not_wrap() {
         let a = super::ManualClock::at(-10);

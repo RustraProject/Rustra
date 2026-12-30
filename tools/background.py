@@ -15,6 +15,16 @@ from postgres import ROOT, run, temporary_postgres
 HTTP = build_opener(ProxyHandler({}))
 
 
+# The mirror serves the exact linux/amd64 manifest from the original release.
+# Select by daemon platform so remote Docker hosts use the correct architecture.
+def minio_image():
+    platform = run("docker", "version", "--format", "{{.Server.Os}}/{{.Server.Arch}}",
+                   text=True, stdout=subprocess.PIPE, timeout=30).stdout.strip()
+    if platform == "linux/amd64":
+        return "dappros/minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2"
+    return "minio/minio:RELEASE.2025-09-07T16-13-09Z"
+
+
 @contextmanager
 def service(image, ports, env, variables=(), command=()):
     args = ["docker", "run", "--rm", "-d"]
@@ -63,7 +73,7 @@ def main():
     target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")).resolve()
     binary = target / "debug" / ("background.exe" if os.name == "nt" else "background")
     keys = ("MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD")
-    minio = "minio/minio:RELEASE.2025-09-07T16-13-09Z"
+    minio = minio_image()
     with temporary_postgres() as (_, base, env):
         env.update({name: secrets.token_hex(16) for name in keys})
         env["RUSTRA_TEST_DATABASE_URL"] = base + "/rustra"
