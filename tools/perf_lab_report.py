@@ -62,13 +62,16 @@ def valid_window(row, count, seconds, *, include_failures=False):
     return row["stable"]
 
 
-def validate_matrix(rows, quick, *, partial=False):
+def validate_matrix(
+    rows, quick, *, partial=False, cpus=(SERVER, CLIENT, DATABASE), sync="fdatasync"
+):
     config = rows[0]
+    server, client, database = cpus
     require(
         config["kind"] == "configuration"
-        and config["server_cpus"] == sorted(SERVER)
-        and config["client_cpus"] == sorted(CLIENT)
-        and config["postgres_cpus"] == sorted(DATABASE)
+        and config["server_cpus"] == sorted(server)
+        and config["client_cpus"] == sorted(client)
+        and config["postgres_cpus"] == sorted(database)
         and config["interfaces"] == ["lo"]
         and config["postgres"] == "17.12"
         and config["workers"] == 2
@@ -128,7 +131,14 @@ def validate_matrix(rows, quick, *, partial=False):
         waits["kind"] == "waits"
         and waits["sample_interval_ms"] == 50
         and waits["activity"].get("idle", 0) > 0
-        and waits["wal_delta"]["syncs"] > 0
+        and (
+            (sync == "fdatasync" and waits["wal_delta"]["syncs"] > 0)
+            or (
+                sync == "open_datasync"
+                and waits["wal_delta"]["writes"] > 0
+                and waits["wal_delta"]["write_ms"] > 0
+            )
+        )
         and pg["kind"] == "postgres",
         "PostgreSQL observation",
     )

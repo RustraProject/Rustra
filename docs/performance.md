@@ -105,6 +105,21 @@ Use the [focused run](../tools/perf_focus.py) to investigate four-client schedul
 3. Run five full rounds with the separate WAL and fixed workers, then the 50/s plaintext check. This combined run cannot attribute changes to one factor. The [report](../tools/perf_focus_report.py) separates the placement and storage controls from the full schedule. It retains all unqualified windows and correlates explicit slow commits by UTC completion time. Only timestamps, durations and allowlisted SQL verbs are retained from the PostgreSQL log.
 4. The [time-limited archive](evidence/P18.08c.md) contains four complete rounds and a fifth plaintext series at 200/s. Its unmodified interrupted stream is named `partial.jsonl`. Only `--partial` accepts this layout, and it requires the final wait samples and balanced SQL totals. Never fill gaps using another run. The two-hour stability test is part of the full P18.08 launcher.
 
+### P18.09 · Hosted Linux comparison
+
+The [hosted workflow](../.github/workflows/performance-hosted.yml) runs only on a push to `codex/p1809-hosted` in the project repository with `[p1809]` in the head commit message. A standalone reproduction needs a disposable Linux host with four logical CPUs numbered 0–3, Docker with cgroup v2, Linux I/O pressure statistics, Python and the [pinned packages](../tools/perf-requirements.txt). Use a new output directory.
+
+```sh
+.venv/bin/python -Bu tools/perf_hosted.py launch --out target/p1809/rebuild
+.venv/bin/python -B tools/perf_hosted_report.py target/p1809/rebuild
+```
+
+The [runner](../tools/perf_hosted.py) disconnects the build container from the Docker bridge before the offline release build and shares only loopback with each disposable PostgreSQL cluster. CPUs 0 and 1 run the server, CPU 2 runs the driver and CPU 3 runs PostgreSQL. CPU sets refer to guest vCPUs. Host scheduling, storage and other tenants can affect results. Use the same VM for screening and the independent trials.
+
+1. Compare Axum, the G07 listener and a listener that borrows one router per connection during synchronous dispatch. Rotate the order across five trials at each width. Require all timed windows to qualify, four-client scheduled p99 to improve over G07, both p99 medians within 10% of Axum and 5% of G07, and throughput at least 95% of both controls at each width. Otherwise keep G07.
+2. Compare `fdatasync` with `open_datasync` on Docker-managed storage. Alternate order over five pairs of fresh clusters, using G07 throughout. Verify fsync, synchronous commit and full-page writes. Check 1,056 transactions per trial including warm-up, then run four clients writing 24 requests/s for 42 seconds after warm-up. Select the alternative only if all ten write windows qualify and **both** median commit p99 and scheduled write p99 improve. PostgreSQL [accounts for synchronization in the write](https://www.postgresql.org/docs/17/runtime-config-wal.html#GUC-WAL-SYNC-METHOD) with `open_datasync`. Inspect WAL write time alongside separate sync counters.
+3. Use a fresh cluster for the selected pair. Rehearse all 34 combinations, including concurrent reservations and forced outbox failure. Execute the full five-round schedule with workload order, load, time limits and [thresholds](adr/0016-measurements.md) unchanged. Follow with the 50/s diagnostic. Only the independent matrix supports a primary verdict. The [report generator](../tools/perf_hosted_report.py) checks the selected pair against both screens and rejects missing trials, invalid SQL effects or inconsistent configuration.
+
 ## Reading the results
 
 - The Rust throughput driver uses one OS thread per connection. It checks status, media type, length and all 14 body bytes. The one-second warm-up is excluded. It reports fully completed successes in the next five seconds. Tests include bad status, length, type, content and truncation.

@@ -85,4 +85,5 @@ IDs map to the numbered phases in the [capability ledger](TRACEABILITY.md). Depe
 | P18.06 | 18.01–05 | Review | Preserve samples, compare targets, investigate misses and record release blockers |
 | P18.07 | 18.06 | HTTP and compilation follow-up | Check routing, peer identity, streaming and build isolation. Remeasure the same release targets and retain negative results |
 | P18.08 | 18.07 | HTTP profiling and PostgreSQL latency | Isolate CPU sets, check control drift, compare small and large streams, trace transaction setup, repeat the fixed-rate matrix and soak. [Full rerun](evidence/P18.08b.md) · [CPU placement and WAL comparison](evidence/P18.08c.md) |
+| P18.09 | 18.08 | Hosted HTTP and PostgreSQL measurements | Screen per-connection dispatch and durable WAL methods, then verify the selected pair in an independent five-round [matrix](performance.md#p1809--hosted-linux-comparison). [Evidence](evidence/P18.09.md) |
 | P19.01 | 00–18 | Release readiness | upgrade, docs, license and local packaging review |

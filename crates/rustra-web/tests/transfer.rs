@@ -37,6 +37,57 @@ async fn chunks(client: &mut BufReader<TcpStream>, mut expected: &[u8]) {
     }
 }
 
+async fn pipeline(addr: SocketAddr) {
+    let socket = TcpStream::connect(addr).await.unwrap();
+    let peer = socket.local_addr().unwrap().to_string();
+    let mut client = BufReader::new(socket);
+    // Queue the next route before reading the previous response.
+    let requests =
+        b"GET /peer HTTP/1.1\r\nHost: localhost\r\n\r\nGET /ok HTTP/1.1\r\nHost: localhost\r\n\r\n";
+    client.write_all(&requests.repeat(8)).await.unwrap();
+    for _ in 0..8 {
+        for expected in [peer.as_str(), "ok"] {
+            assert!(
+                headers(&mut client)
+                    .await
+                    .contains(&format!("content-length: {}\r\n", expected.len()))
+            );
+            let mut body = vec![0; expected.len()];
+            client.read_exact(&mut body).await.unwrap();
+            assert_eq!(body, expected.as_bytes());
+        }
+    }
+}
+
+#[tokio::test]
+async fn pipelined_routes_preserve_order_and_connection_identity() {
+    timeout(Duration::from_secs(10), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let app = App::new()
+            .route(
+                "/peer",
+                get(|ConnectInfo(peer): ConnectInfo<SocketAddr>| async move {
+                    tokio::task::yield_now().await;
+                    peer.to_string()
+                }),
+            )
+            .route("/ok", get(|| async { "ok" }));
+        let (stop, closed) = oneshot::channel();
+        let task = tokio::spawn(app.serve_on(listener, async { closed.await.unwrap() }));
+        tokio::join!(
+            pipeline(addr),
+            pipeline(addr),
+            pipeline(addr),
+            pipeline(addr)
+        );
+        stop.send(()).unwrap();
+        task.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
+}
+
 async fn exchange() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();

@@ -1,5 +1,7 @@
 """Regression checks for the benchmark itself. No service credentials needed."""
 
+import hashlib
+import json
 import socket
 import tempfile
 import unittest
@@ -13,11 +15,19 @@ from perf_common import latency
 from perf_focus import LANES, WORKERS
 from perf_focus_report import diagnostics, missed_windows, verify_config
 from perf_focus_report import report as focus_report
-from perf_hosted import METHODS, candidate, select_http, select_wal
+from perf_hosted import METHODS, select_http, select_wal
+from perf_hosted_report import report as hosted_report
 from perf_interleave import BLOCKS, TARGETS, order
 from perf_lab import CLIENT, DATABASE, activity, self_counts, validate_stages
 from perf_lab import SERVER as SERVER_CPUS
-from perf_lab_host import SERVER, WORKLOAD, database, slow_statements, variants
+from perf_lab_host import (
+    SERVER,
+    WORKLOAD,
+    clone_per_request,
+    database,
+    slow_statements,
+    variants,
+)
 from perf_lab_report import report as lab_report
 from perf_lab_report import valid_window, validate_matrix, validate_statements
 from perf_report import body_results, compare, control_results, five, report
@@ -36,11 +46,28 @@ from perf_soak import audit, growing, idle
 
 
 class Harness(unittest.TestCase):
+    def test_hosted_archive_matches_workflow_payload(self):
+        root = Path(__file__).resolve().parents[1] / "docs/evidence/P18.09"
+        data = {
+            p.name: p.read_text(encoding="utf-8")
+            for p in sorted(root.iterdir())
+            if p.suffix in {".jsonl", ".json", ".txt"}
+        }
+        self.assertEqual(len(data), 17)
+        payload = json.dumps(data, separators=(",", ":")).encode()
+        self.assertEqual(
+            hashlib.sha256(payload).hexdigest(),
+            "d77f7100adb5ba1c52ef02a17318cdef6c722a30e0ccf271cb41af1df2c70f65",
+        )
+
     def test_hosted_dispatch_requires_all_trials_and_both_widths(self):
         source = SERVER.read_text(encoding="utf-8")
-        self.assertIn("router.borrow_mut()", candidate(source))
+        control = clone_per_request(source)
+        self.assertIn("router.borrow_mut()", source)
+        self.assertIn("Service::call(&mut router.clone()", control)
+        self.assertNotIn("RefCell", control)
         with self.assertRaises(ValueError):
-            candidate(candidate(source))
+            clone_per_request(control)
         rows = [
             {
                 "kind": kind,
@@ -105,6 +132,7 @@ class Harness(unittest.TestCase):
             ("P18.08", lab_report, {"partial": True}),
             ("P18.08b", lab_report, {}),
             ("P18.08c", focus_report, {"partial": True}),
+            ("P18.09", hosted_report, {}),
         ]:
             with self.subTest(archive=name):
                 folder = evidence / name
@@ -279,7 +307,8 @@ class Harness(unittest.TestCase):
 
     def test_lab_variants_preserve_the_framework_contract(self):
         old, direct, previous_tx = variants(
-            SERVER.read_text(encoding="utf-8"), WORKLOAD.read_text(encoding="utf-8")
+            clone_per_request(SERVER.read_text(encoding="utf-8")),
+            WORKLOAD.read_text(encoding="utf-8"),
         )
         self.assertIn("set_nodelay", old)
         self.assertIn("TowerToHyperService", old)

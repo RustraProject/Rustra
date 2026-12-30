@@ -23,11 +23,12 @@ async fn connection(
     let _ = stream.set_nodelay(true);
     // Router<()> is always ready. Dispatch directly, keeping the peer in
     // request extensions even when different routes share this connection.
+    let router = std::cell::RefCell::new(router);
     let service = hyper::service::service_fn(move |mut request| {
         request
             .extensions_mut()
             .insert(axum::extract::ConnectInfo(peer));
-        tower::Service::call(&mut router.clone(), request)
+        tower::Service::call(&mut *router.borrow_mut(), request)
     });
     {
         let response = http1::Builder::new()

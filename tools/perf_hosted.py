@@ -19,16 +19,6 @@ METHODS = ("fdatasync", "open_datasync")
 TARGETS = ("raw", "framework", "candidate")
 
 
-def candidate(source):
-    """Only modify the snapshot. The borrow ends before polling the response."""
-    start = "    let service = hyper::service::service_fn("
-    call = "tower::Service::call(&mut router.clone(), request)"
-    require(source.count(start) == source.count(call) == 1, "G07 HTTP dispatch")
-    return source.replace(
-        start, "    let router = std::cell::RefCell::new(router);\n" + start
-    ).replace(call, "tower::Service::call(&mut *router.borrow_mut(), request)")
-
-
 def build_candidate():
     for group in ("plain", "api"):
         for count in (False, True):
@@ -169,9 +159,8 @@ def run(name, execute, replace, server, out):
         require(rows[-1] == {"kind": "passed"}, label)
         return rows
 
-    replace(host.SERVER, candidate(server))
-    stage("build")
     replace(host.SERVER, server)
+    stage("build")
     execute(
         "sh",
         "-ec",

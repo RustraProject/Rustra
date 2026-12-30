@@ -241,6 +241,26 @@ def report(path, *, partial=False):
             "**Time-limited run.** Four full rounds and a fifth plaintext series at 200/s. Non-plaintext cases have four trials. The 50/s follow-up did not run. These figures cannot establish a full release verdict.",
             "",
         ]
+    out += primary_results(trials, None if partial else steady)
+    out += [
+        "## Four-client placement comparison",
+        "",
+        "Independent 200/s runs. Dispatch and round-trip percentiles do not add up to total latency.",
+        "",
+    ]
+    out += diagnostics(runs["placement"])
+    out += [
+        "## Storage comparison",
+        "",
+        "Each trial has 1,024 measured transactions after 32 warm-up calls. WAL counters include warm-up and background activity.",
+        "",
+    ]
+    out += storage_table(runs["storage-default"], runs["storage-wal"])
+    out += matrix_results(path, paced, waits, stats)
+    return "\n".join(out).rstrip() + "\n"
+
+
+def primary_results(trials, steady):
     goals = []
     for width in (1, 4):
         a, b = [
@@ -267,7 +287,7 @@ def report(path, *, partial=False):
             ]
         )
         goals.append(latency_row(trials, width, 200, 10))
-        if not partial:
+        if steady is not None:
             goals.append(latency_row(steady, width, 50, 20))
     a, b = [five(trials, "startup", target=t) for t in modes("hello")]
     goals.append(
@@ -279,22 +299,11 @@ def report(path, *, partial=False):
             compare(b, a, "idle_rss", 10),
         ]
     )
-    out += table(["Clients", "Metric", "Axum", "Rustra", "Change and target"], goals)
-    out += [
-        "## Four-client placement comparison",
-        "",
-        "Independent 200/s runs. Dispatch and round-trip percentiles do not add up to total latency.",
-        "",
-    ]
-    out += diagnostics(runs["placement"])
-    out += [
-        "## Storage comparison",
-        "",
-        "Each trial has 1,024 measured transactions after 32 warm-up calls. WAL counters include warm-up and background activity.",
-        "",
-    ]
-    out += storage_table(runs["storage-default"], runs["storage-wal"])
-    out += [
+    return table(["Clients", "Metric", "Axum", "Rustra", "Change and target"], goals)
+
+
+def matrix_results(path, paced, waits, stats):
+    out = [
         "## Fixed-rate matrix",
         "",
         "Comparisons need five qualified windows for both targets. Unqualified windows are retained.",
@@ -375,7 +384,7 @@ def report(path, *, partial=False):
         ["Operation", "Calls", "Max execution ms"],
         [[k, str(n["calls"]), str(n["max_ms"])] for k, n in sorted(stats.items())],
     )
-    return "\n".join(out).rstrip() + "\n"
+    return out
 
 
 if __name__ == "__main__":

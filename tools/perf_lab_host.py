@@ -32,6 +32,17 @@ mkdir /results
 """
 
 
+def clone_per_request(server):
+    """Reconstruct G07 before building the historical controls."""
+    cell = "    let router = std::cell::RefCell::new(router);\n"
+    call = "tower::Service::call(&mut *router.borrow_mut(), request)"
+    if server.count(cell) != 1 or server.count(call) != 1:
+        raise ValueError("Revisit P18.09 HTTP dispatch")
+    return server.replace(cell, "").replace(
+        call, "tower::Service::call(&mut router.clone(), request)"
+    )
+
+
 def variants(server, workload):
     # Rebuild the previous release paths only inside the disposable snapshot.
     if (
@@ -234,6 +245,11 @@ def launcher(out, quick, wal_root=None, *, hosted=None):
         current = {
             p: (source / p).read_text(encoding="utf-8") for p in (SERVER, WORKLOAD)
         }
+        # Archived experiments use G07 for their framework arm. P18.09
+        # additionally builds the checked-out listener as the candidate.
+        production = current[SERVER]
+        current[SERVER] = clone_per_request(production)
+        (source / SERVER).write_text(current[SERVER], encoding="utf-8", newline="\n")
         old, direct, old_workload = variants(current[SERVER], current[WORKLOAD])
         docker(
             "run",
@@ -280,7 +296,7 @@ def launcher(out, quick, wal_root=None, *, hosted=None):
             )
 
         def replace(path, text):
-            (source / path).write_text(text, encoding="utf-8")
+            (source / path).write_text(text, encoding="utf-8", newline="\n")
             docker("cp", str(source / path), name + ":/bench/" + path.as_posix())
             execute("touch", path.as_posix())
 
@@ -307,7 +323,7 @@ def launcher(out, quick, wal_root=None, *, hosted=None):
             "-p perf-api --features framework --example transaction; cp /build/release/examples/transaction /build/release/tx-framework"
         )
         if hosted:
-            return hosted(name, execute, replace, current[SERVER], out)
+            return hosted(name, execute, replace, production, out)
         release("-p soak")
         if not quick and wal_root is None:
             execute(
