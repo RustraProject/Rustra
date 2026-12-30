@@ -67,8 +67,10 @@ def docker(*args, **kwargs):
 
 
 @contextmanager
-def database(name, execute, wal_root=None):
+def database(name, execute, wal_root=None, *, cpus="0-1,10-11", sync="fdatasync"):
     """Own only a disposable cluster and an optional newly allocated WAL directory."""
+    if sync not in {"fdatasync", "open_datasync"}:
+        raise ValueError("Unsupported WAL method")
     pg = name + "-pg"
     env = dict(os.environ, POSTGRES_PASSWORD=secrets.token_hex(24))
     with ExitStack() as stack:
@@ -109,7 +111,7 @@ def database(name, execute, wal_root=None):
             pg,
             "--network",
             "container:" + name,
-            "--cpuset-cpus=0-1,10-11",
+            "--cpuset-cpus=" + cpus,
             "--memory=2g",
             "--shm-size=256m",
             "--pids-limit=160",
@@ -124,7 +126,7 @@ def database(name, execute, wal_root=None):
             "-c",
             "full_page_writes=on",
             "-c",
-            "wal_sync_method=fdatasync",
+            "wal_sync_method=" + sync,
             "-c",
             "listen_addresses=127.0.0.1",
             "-c",
@@ -145,7 +147,9 @@ def database(name, execute, wal_root=None):
             pg,
             "sh",
             "-ec",
-            'test "$(cat /sys/fs/cgroup/cpuset.cpus.effective)" = 0-1,10-11',
+            'test "$(cat /sys/fs/cgroup/cpuset.cpus.effective)" = "$1"',
+            "sh",
+            cpus,
         )
         execute(
             "sh",
@@ -212,7 +216,7 @@ def focus(name, execute, wal_root, out):
             capture_slow(pg, out / "slow.json")
 
 
-def launcher(out, quick, wal_root=None):
+def launcher(out, quick, wal_root=None, *, hosted=None):
     out.mkdir(parents=True, exist_ok=False)
     name = "rustra-lab-" + secrets.token_hex(6)
     with tempfile.TemporaryDirectory() as work, ExitStack() as stack:
@@ -238,7 +242,7 @@ def launcher(out, quick, wal_root=None):
             "--init",
             "--name",
             name,
-            "--cpuset-cpus=2-9",
+            "--cpuset-cpus=0-2" if hosted else "--cpuset-cpus=2-9",
             "--memory=9g",
             "--pids-limit=512",
             "-w",
@@ -261,7 +265,7 @@ def launcher(out, quick, wal_root=None):
                 "-e",
                 "CARGO_TARGET_DIR=/build",
                 "-e",
-                "CARGO_BUILD_JOBS=6",
+                "CARGO_BUILD_JOBS=3" if hosted else "CARGO_BUILD_JOBS=6",
                 "-e",
                 "RUSTRA_PERF_OUT=/results",
                 name,
@@ -302,6 +306,8 @@ def launcher(out, quick, wal_root=None):
         release(
             "-p perf-api --features framework --example transaction; cp /build/release/examples/transaction /build/release/tx-framework"
         )
+        if hosted:
+            return hosted(name, execute, replace, current[SERVER], out)
         release("-p soak")
         if not quick and wal_root is None:
             execute(

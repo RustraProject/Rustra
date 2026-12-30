@@ -41,18 +41,18 @@ CLIENT = {6, 7, 8, 9}
 DATABASE = {0, 1, 10, 11}
 
 
-def isolate():
+def isolate(server=SERVER, client=CLIENT, database=DATABASE):
     if {p.name for p in Path("/sys/class/net").iterdir()} != {"lo"}:
         raise RuntimeError("The benchmark namespace must have loopback only")
-    if os.sched_getaffinity(0) != SERVER | CLIENT:
-        raise RuntimeError("Expected the lab cpuset (2-9)")
-    os.sched_setaffinity(0, CLIENT)
-    os.environ["RUSTRA_PERF_SERVER_CPUS"] = ",".join(map(str, sorted(SERVER)))
+    if os.sched_getaffinity(0) != server | client:
+        raise RuntimeError("Unexpected lab cpuset")
+    os.sched_setaffinity(0, client)
+    os.environ["RUSTRA_PERF_SERVER_CPUS"] = ",".join(map(str, sorted(server)))
     OUT.mkdir(exist_ok=True, parents=True)
     return {
         "client_cpus": sorted(os.sched_getaffinity(0)),
-        "server_cpus": sorted(SERVER),
-        "postgres_cpus": sorted(DATABASE),
+        "server_cpus": sorted(server),
+        "postgres_cpus": sorted(database),
         "interfaces": ["lo"],
         "kernel": os.uname().release,
         **describe(),
@@ -266,7 +266,12 @@ def sql_profile(mode):
         sql(RESET)
         # Separate database per observation. The WAL counters are cluster-wide.
         before = json.loads(sql(WAL))
-        command = ["taskset", "--cpu-list", "2-5", BIN / ("tx-" + mode)]
+        command = [
+            "taskset",
+            "--cpu-list",
+            os.environ["RUSTRA_PERF_SERVER_CPUS"],
+            BIN / ("tx-" + mode),
+        ]
         result = subprocess.run(
             command,
             env=dict(os.environ, DATABASE_URL=db),

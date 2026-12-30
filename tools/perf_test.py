@@ -13,6 +13,7 @@ from perf_common import latency
 from perf_focus import LANES, WORKERS
 from perf_focus_report import diagnostics, missed_windows, verify_config
 from perf_focus_report import report as focus_report
+from perf_hosted import METHODS, candidate, select_http, select_wal
 from perf_interleave import BLOCKS, TARGETS, order
 from perf_lab import CLIENT, DATABASE, activity, self_counts, validate_stages
 from perf_lab import SERVER as SERVER_CPUS
@@ -35,6 +36,67 @@ from perf_soak import audit, growing, idle
 
 
 class Harness(unittest.TestCase):
+    def test_hosted_dispatch_requires_all_trials_and_both_widths(self):
+        source = SERVER.read_text(encoding="utf-8")
+        self.assertIn("router.borrow_mut()", candidate(source))
+        with self.assertRaises(ValueError):
+            candidate(candidate(source))
+        rows = [
+            {
+                "kind": kind,
+                "target": target,
+                "clients": width,
+                "trial": trial,
+                "p99_us": latency,
+                "success_rps": 100,
+                "errors": 0,
+                "stable": True,
+            }
+            for kind in ("paced", "throughput")
+            for trial in range(1, 6)
+            for width in (1, 4)
+            for target, latency in (
+                ("raw", 100),
+                ("framework", 107),
+                ("candidate", 101),
+            )
+        ]
+        self.assertEqual(select_http(rows), "candidate")
+        with self.assertRaises(ValueError):
+            select_http(rows[:-1])
+        rows[0]["stable"] = False
+        self.assertEqual(select_http(rows), "framework")
+        rows[0]["stable"] = True
+        for r in rows:
+            if r["target"] == "candidate" and r["clients"] == 1:
+                r["success_rps"] = 94
+        self.assertEqual(select_http(rows), "framework")
+
+    def test_hosted_wal_requires_stable_write_and_commit_gains(self):
+        rows = [
+            {
+                "kind": kind,
+                "trial": trial,
+                "method": method,
+                "errors": 0,
+                "stable": True,
+                "p99_us": value,
+                "stages": {"commit": {"p99_us": value}},
+            }
+            for kind in ("paced", "sql")
+            for trial in range(1, 6)
+            for method, value in zip(METHODS, (100, 90), strict=True)
+        ]
+        self.assertEqual(select_wal(rows), "open_datasync")
+        rows[1]["stable"] = False
+        self.assertEqual(select_wal(rows), "fdatasync")
+        rows[1]["stable"] = True
+        for row in rows:
+            row["stages"]["commit"]["p99_us"] = 100
+        self.assertEqual(select_wal(rows), "fdatasync")
+        with self.assertRaises(ValueError), database("lab", Mock(), sync="off"):
+            pass
+
     def test_published_tables_match_archived_measurements(self):
         evidence = Path(__file__).resolve().parents[1] / "docs/evidence"
         for name, render, options in [

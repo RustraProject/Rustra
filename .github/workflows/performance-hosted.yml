@@ -1,0 +1,51 @@
+name: P18.09 hosted measurements
+on:
+  push:
+    branches: [codex/p1809-hosted]
+permissions:
+  contents: read
+jobs:
+  measurements:
+    if: github.repository == 'RustraProject/Rustra' && contains(github.event.head_commit.message, '[p1809]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 195
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the disposable VM and harness
+        run: |
+          set -eu
+          lscpu
+          df -h /var/lib/docker
+          python3 -m venv "$RUNNER_TEMP/lab"
+          "$RUNNER_TEMP/lab/bin/pip" install --only-binary=:all: -r tools/perf-requirements.txt
+          "$RUNNER_TEMP/lab/bin/python" -B tools/perf_test.py
+          docker pull postgres:17.12
+          docker pull rust:1.98.1-slim-trixie
+      - name: Run HTTP, WAL and independent full trials on loopback
+        run: |
+          "$RUNNER_TEMP/lab/bin/python" -Bu tools/perf_hosted.py launch --out "$RUNNER_TEMP/evidence"
+      - name: Preserve measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: p1809-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Record checksummed results for offline review
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP/evidence" <<'PY'
+          import base64, gzip, hashlib, json, pathlib, re, sys, textwrap
+          root = pathlib.Path(sys.argv[1])
+          data = {
+              p.name: p.read_text(encoding="utf-8") for p in sorted(root.glob("*"))
+              if re.fullmatch(r"(?:wal-[1-5]-(?:fdatasync|open_datasync)|dispatch|check|trials|steady)\.jsonl|slow\.json|(?:binaries|injection)\.txt", p.name)
+          }
+          payload = json.dumps(data, separators=(",", ":")).encode()
+          print("RUSTRA_SHA256", hashlib.sha256(payload).hexdigest())
+          for block in textwrap.wrap(base64.b64encode(gzip.compress(payload)).decode(), 3000):
+              print("RUSTRA_DATA", block)
+          PY
